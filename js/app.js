@@ -37,14 +37,42 @@ const App = (function(){
   };
 
   /* ═══ STORAGE HELPERS ═══ */
+  const inMemoryDB = {};
+
   function sGet(k, fb){
-    try{ const v=localStorage.getItem(k); return v!==null?JSON.parse(v):fb; }
-    catch(e){ return fb; }
+    if (k === K.authStudent || k === K.authAdmin || k === K.config || k === K.sessions || k === K.curSid) {
+      try{ const v=localStorage.getItem(k); return v!==null?JSON.parse(v):fb; }
+      catch(e){ return fb; }
+    }
+    return inMemoryDB[k] !== undefined ? inMemoryDB[k] : fb;
   }
   function sSet(k,v){
-    try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ console.warn('Storage write failed:',e); }
+    if (k === K.authStudent || k === K.authAdmin || k === K.config || k === K.sessions || k === K.curSid) {
+      try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ console.warn('Storage write failed:',e); }
+    }
+    inMemoryDB[k] = v;
   }
   function sRemove(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+  async function loadDB(){
+    if(typeof SupaDB!=='undefined'){
+      SupaDB.autoInit();
+      const res = await SupaDB.fetchSupabaseData();
+      if(res.ok){
+        inMemoryDB[K.students] = res.data.students;
+        inMemoryDB[K.courses] = res.data.courses;
+        inMemoryDB[K.quizzes] = res.data.quizzes;
+        inMemoryDB[K.submissions] = res.data.submissions;
+        inMemoryDB[K.logs] = res.data.logs;
+        return;
+      }
+    }
+    inMemoryDB[K.students] = [];
+    inMemoryDB[K.courses] = [];
+    inMemoryDB[K.quizzes] = [];
+    inMemoryDB[K.submissions] = [];
+    inMemoryDB[K.logs] = [];
+  }
 
   /* ═══ CONFIG ═══ */
   function getConfig(){ return Object.assign({}, DEFAULT_CFG, sGet(K.config, {})); }
@@ -565,6 +593,6 @@ const App = (function(){
     getTheme, setTheme, toggleTheme, initTheme,
     showToast, formatTime, formatDuration, escHtml,
     exportCSV, exportJSON,
-    initHeader, seedDemoData,
+    initHeader, seedDemoData, loadDB,
   };
 })();

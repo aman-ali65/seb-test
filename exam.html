@@ -144,12 +144,14 @@
 <div id="debugBar">🔧 toggle SEB (demo)</div>
 <div class="toast-container"></div>
 
+<script src="js/supabase-client.js"></script>
 <script src="js/app.js"></script>
 <script src="js/quiz-engine.js"></script>
 <script>
-(function(){
+(async function(){
   'use strict';
   App.initTheme();
+  await App.loadDB();
   App.seedDemoData();
   const seb = App.detectSEB();
   App.initHeader('exam');

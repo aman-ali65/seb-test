@@ -318,6 +318,20 @@
         </div>
       </div>
       <div class="card no-hover" style="grid-column:1/-1">
+        <div class="card-head"><div class="card-title">☁️ Supabase Database</div></div>
+        <div class="card-body">
+          <div class="grid-2 mb-1">
+            <div class="form-group"><label class="form-label">Project URL</label><input class="form-input" id="cfgSupaUrl" placeholder="https://xxxx.supabase.co"/></div>
+            <div class="form-group"><label class="form-label">Anon Key</label><input class="form-input" type="password" id="cfgSupaKey" placeholder="eyJhb..."/></div>
+          </div>
+          <div class="flex-row gap-2">
+            <button class="btn btn-primary btn-sm" id="testSupaBtn">Test Connection</button>
+            <button class="btn btn-success btn-sm" id="pushSupaBtn">⬆ Push Local → Supabase</button>
+            <span id="supaStatus" class="tag" style="display:none"></span>
+          </div>
+        </div>
+      </div>
+      <div class="card no-hover" style="grid-column:1/-1">
         <div class="card-head"><div class="card-title">💾 Data Management</div></div>
         <div class="card-body">
           <div class="flex-row gap-2">
@@ -337,13 +351,15 @@
 <div id="debugBar">🔧 toggle SEB (demo)</div>
 <div class="toast-container"></div>
 
+<script src="js/supabase-client.js"></script>
 <script src="js/app.js"></script>
 <script src="js/quiz-engine.js"></script>
 <script src="js/admin-engine.js"></script>
 <script>
-(function(){
+(async function(){
   'use strict';
   App.initTheme();
+  await App.loadDB();
   App.seedDemoData();
   App.detectSEB();
   App.initHeader('admin');
@@ -936,6 +952,13 @@
     document.getElementById('cfgClip').checked = c.logClipboard;
     document.getElementById('cfgRC').checked = c.logRightClick;
     document.getElementById('cfgKeys').checked = c.logKeys;
+    document.getElementById('cfgSupaUrl').value = c.supabaseUrl || '';
+    document.getElementById('cfgSupaKey').value = c.supabaseKey || '';
+    
+    if(typeof SupaDB!=='undefined' && SupaDB.isConnected()){
+      const t = document.getElementById('supaStatus');
+      t.style.display='inline-block'; t.className='tag open'; t.textContent='Connected';
+    }
   }
   document.getElementById('saveConfigBtn').addEventListener('click', ()=>{
     App.saveConfig({
@@ -944,10 +967,42 @@
       logClipboard: document.getElementById('cfgClip').checked,
       logRightClick: document.getElementById('cfgRC').checked,
       logKeys: document.getElementById('cfgKeys').checked,
+      supabaseUrl: document.getElementById('cfgSupaUrl').value.trim(),
+      supabaseKey: document.getElementById('cfgSupaKey').value.trim()
     });
-    App.showToast('Config saved','success');
-    App.log('ADMIN','config_saved','Configuration updated');
+    App.showToast('Config saved. Reloading to apply DB settings...','success');
+    setTimeout(()=>location.reload(), 1000);
   });
+  
+  document.getElementById('testSupaBtn').addEventListener('click', async ()=>{
+    const u = document.getElementById('cfgSupaUrl').value.trim();
+    const k = document.getElementById('cfgSupaKey').value.trim();
+    if(!u || !k){ App.showToast('Enter URL and Key','error'); return; }
+    document.getElementById('testSupaBtn').textContent = 'Testing...';
+    const ok = await SupaDB.testConnection(u, k);
+    document.getElementById('testSupaBtn').textContent = 'Test Connection';
+    const t = document.getElementById('supaStatus');
+    t.style.display='inline-block';
+    if(ok){ t.className='tag open'; t.textContent='Success'; App.showToast('Connection OK','success'); }
+    else { t.className='tag red'; t.textContent='Failed'; App.showToast('Connection failed. Check credentials/CORS.','error'); }
+  });
+
+  document.getElementById('pushSupaBtn').addEventListener('click', async ()=>{
+    if(typeof SupaDB==='undefined' || !SupaDB.isConnected()){
+      App.showToast('Save and connect Supabase first','error'); return;
+    }
+    if(!confirm('Push all local data to Supabase? This will overwrite or merge data on the server.')) return;
+    document.getElementById('pushSupaBtn').textContent = 'Pushing...';
+    const r = await SupaDB.pushLocalToSupabase();
+    document.getElementById('pushSupaBtn').textContent = '⬆ Push Local → Supabase';
+    if(r.ok){
+      const counts = r.results.map(x=>x.table+':'+x.count).join(', ');
+      App.showToast('Push successful! '+counts, 'success');
+    } else {
+      App.showToast('Push failed: '+r.error, 'error');
+    }
+  });
+
   document.getElementById('changeUserBtn').addEventListener('click', ()=>{
     const v = prompt('New admin username:');
     if(v&&v.trim()){ App.saveConfig({adminUser:v.trim()}); renderConfig(); App.showToast('Username updated','success'); }

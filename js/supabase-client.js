@@ -196,87 +196,48 @@ const SupaDB = (function(){
     return {ok:true, results};
   }
 
-  /* ═══ SYNC: Supabase → localStorage ═══ */
-  async function pullSupabaseToLocal(){
-    if(!isConnected()) return {ok:false, error:'Not connected'};
+  /* ═══ SYNC: Supabase → Memory ═══ */
+  async function fetchSupabaseData(){
+    const data = { students:[], courses:[], quizzes:[], submissions:[], logs:[] };
+    if(!isConnected()) return {ok:false, error:'Not connected', data};
 
-    // Students
     const students = await select('students','order=created_at');
-    if(students){
-      const mapped = students.map(s=>({
-        id: s.id,
-        studentId: s.student_id,
-        name: s.name,
-        email: s.email||'',
-        password: s.password,
-        createdAt: s.created_at
-      }));
-      localStorage.setItem('seb_students', JSON.stringify(mapped));
-    }
+    if(students) data.students = students.map(s=>({
+      id: s.id, studentId: s.student_id, name: s.name, email: s.email||'',
+      password: s.password, createdAt: s.created_at
+    }));
 
-    // Courses
     const courses = await select('courses','order=created_at');
-    if(courses){
-      const mapped = courses.map(c=>({
-        id: c.id,
-        code: c.code,
-        name: c.name,
-        professor: c.professor||'',
-        semester: c.semester||'',
-        createdAt: c.created_at
-      }));
-      localStorage.setItem('seb_courses', JSON.stringify(mapped));
-    }
+    if(courses) data.courses = courses.map(c=>({
+      id: c.id, code: c.code, name: c.name, professor: c.professor||'',
+      semester: c.semester||'', createdAt: c.created_at
+    }));
 
-    // Quizzes
     const quizzes = await select('quizzes','order=created_at');
-    if(quizzes){
-      const mapped = quizzes.map(q=>({
-        id: q.id,
-        courseId: q.course_id,
-        title: q.title,
-        description: q.description||'',
-        duration: q.duration||3600,
-        totalMarks: q.total_marks||0,
-        passingMarks: q.passing_marks||0,
-        active: q.active||false,
-        sebRequired: q.seb_required||false,
-        questions: q.questions||[],
-        createdAt: q.created_at
-      }));
-      localStorage.setItem('seb_quizzes', JSON.stringify(mapped));
-    }
+    if(quizzes) data.quizzes = quizzes.map(q=>({
+      id: q.id, courseId: q.course_id, title: q.title, description: q.description||'',
+      duration: q.duration||3600, totalMarks: q.total_marks||0, passingMarks: q.passing_marks||0,
+      active: q.active||false, sebRequired: q.seb_required||false, questions: q.questions||[],
+      createdAt: q.created_at
+    }));
 
-    // Submissions
     const subs = await select('submissions','order=submitted_at');
-    if(subs){
-      const mapped = subs.map(s=>({
-        id: s.id,
-        studentId: s.student_id,
-        studentName: s.student_name||'',
-        quizId: s.quiz_id,
-        quizTitle: s.quiz_title||'',
-        courseId: s.course_id||'',
-        answers: s.answers||{},
-        score: s.score||0,
-        maxScore: s.max_score||0,
-        percentage: s.percentage||0,
-        correct: s.correct||0,
-        incorrect: s.incorrect||0,
-        unanswered: s.unanswered||0,
-        details: s.details||[],
-        timeSpent: s.time_spent||0,
-        startedAt: s.started_at,
-        submittedAt: s.submitted_at,
-        reviewed: s.reviewed||false,
-        published: s.published||false,
-        adminComments: s.admin_comments||'',
-        adminScore: s.admin_score
-      }));
-      localStorage.setItem('seb_submissions', JSON.stringify(mapped));
-    }
+    if(subs) data.submissions = subs.map(s=>({
+      id: s.id, studentId: s.student_id, studentName: s.student_name||'', quizId: s.quiz_id,
+      quizTitle: s.quiz_title||'', courseId: s.course_id||'', answers: s.answers||{},
+      score: s.score||0, maxScore: s.max_score||0, percentage: s.percentage||0,
+      correct: s.correct||0, incorrect: s.incorrect||0, unanswered: s.unanswered||0,
+      details: s.details||[], timeSpent: s.time_spent||0, startedAt: s.started_at,
+      submittedAt: s.submitted_at, reviewed: s.reviewed||false, published: s.published||false,
+      adminComments: s.admin_comments||'', adminScore: s.admin_score
+    }));
 
-    return {ok:true};
+    const logs = await select('logs','order=ts.desc.limit=500');
+    if(logs) data.logs = logs.map(l=>({
+      ts: l.ts, type: l.type||'INFO', event: l.event||'', detail: l.detail||'', session: l.session||''
+    })).reverse();
+
+    return {ok:true, data};
   }
 
   /* ═══ LIVE SYNC HELPERS ═══ */
@@ -390,7 +351,7 @@ const SupaDB = (function(){
   return {
     init, isConnected, autoInit, testConnection,
     select, upsert, update, remove, truncate,
-    pushLocalToSupabase, pullSupabaseToLocal,
+    pushLocalToSupabase, fetchSupabaseData,
     syncStudent, syncCourse, syncQuiz, syncSubmission, syncLog,
     syncDeleteStudent, syncDeleteCourse, syncDeleteQuiz,
   };
