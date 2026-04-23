@@ -146,6 +146,10 @@
     const subs = {student:'Sign in to access your exams and courses', signup:'Register a new student account to get started', admin:'Sign in to manage the exam portal'};
     document.getElementById('loginTitle').textContent = titles[tabName] || 'Welcome';
     document.getElementById('loginSub').textContent = subs[tabName] || '';
+    if(tabName==='signup'){
+      resetSignupState();
+      refreshAutoId();
+    }
   }
   document.querySelectorAll('.tab-btn').forEach(btn=>{
     btn.addEventListener('click', ()=> switchTab(btn.dataset.tab));
@@ -158,6 +162,11 @@
   function refreshAutoId(){
     const el = document.getElementById('regIdDisplay');
     if(el) el.value = App.generateStudentId();
+  }
+  function resetSignupState(){
+    document.getElementById('regError').classList.add('hidden');
+    document.getElementById('regSuccess').classList.add('hidden');
+    document.getElementById('regSubmitBtn').disabled = false;
   }
   refreshAutoId();
 
@@ -195,6 +204,9 @@
 
   // Student signup
   document.getElementById('regSubmitBtn').addEventListener('click', ()=>{
+    const submitBtn = document.getElementById('regSubmitBtn');
+    if(submitBtn.disabled) return;
+
     const sid = document.getElementById('regIdDisplay').value.trim();
     const name = document.getElementById('regNameInput').value.trim();
     const email = document.getElementById('regEmailInput').value.trim();
@@ -205,8 +217,14 @@
     if(!name){ showError('regError','regErrorMsg','Full Name is required'); return; }
     if(!pass || pass.length<4){ showError('regError','regErrorMsg','Password must be at least 4 characters'); return; }
     if(pass!==pass2){ showError('regError','regErrorMsg','Passwords do not match'); return; }
+    if(App.getStudents().some(s=>String(s.studentId||'').trim().toUpperCase()===sid.toUpperCase())){
+      refreshAutoId();
+      showError('regError','regErrorMsg','That student ID was already used. Please try again.');
+      return;
+    }
 
     // Create account with auto-generated ID
+    submitBtn.disabled = true;
     App.addStudent({studentId:sid, name:name, email:email, password:btoa(pass)});
     App.log('INFO','student_signup','New student registered: '+name+' ('+sid+')');
 
@@ -218,7 +236,13 @@
     // Auto-login after 1.5s
     setTimeout(()=>{
       const res = App.loginStudent(sid, pass);
-      if(res.ok) window.location.href='index.html';
+      if(res.ok){
+        window.location.href='index.html';
+        return;
+      }
+      submitBtn.disabled = false;
+      refreshAutoId();
+      showError('regError','regErrorMsg', res.error || 'Account created, but auto-login failed. Please sign in manually.');
     }, 1500);
   });
 

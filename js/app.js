@@ -40,38 +40,50 @@ const App = (function(){
   const inMemoryDB = {};
 
   function sGet(k, fb){
-    if (k === K.authStudent || k === K.authAdmin || k === K.config || k === K.sessions || k === K.curSid) {
-      try{ const v=localStorage.getItem(k); return v!==null?JSON.parse(v):fb; }
-      catch(e){ return fb; }
-    }
+    try{
+      const raw = localStorage.getItem(k);
+      if(raw !== null){
+        const value = JSON.parse(raw);
+        inMemoryDB[k] = value;
+        return value;
+      }
+    }catch(e){}
     return inMemoryDB[k] !== undefined ? inMemoryDB[k] : fb;
   }
   function sSet(k,v){
-    if (k === K.authStudent || k === K.authAdmin || k === K.config || k === K.sessions || k === K.curSid) {
-      try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ console.warn('Storage write failed:',e); }
-    }
+    try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ console.warn('Storage write failed:',e); }
     inMemoryDB[k] = v;
   }
-  function sRemove(k){ try{ localStorage.removeItem(k); }catch(e){} }
+  function sRemove(k){
+    try{ localStorage.removeItem(k); }catch(e){}
+    delete inMemoryDB[k];
+  }
 
   async function loadDB(){
+    const students = sGet(K.students, []);
+    const courses = sGet(K.courses, []);
+    const quizzes = sGet(K.quizzes, []);
+    const submissions = sGet(K.submissions, []);
+    const logs = sGet(K.logs, []);
+
+    inMemoryDB[K.students] = Array.isArray(students) ? students : [];
+    inMemoryDB[K.courses] = Array.isArray(courses) ? courses : [];
+    inMemoryDB[K.quizzes] = Array.isArray(quizzes) ? quizzes : [];
+    inMemoryDB[K.submissions] = Array.isArray(submissions) ? submissions : [];
+    inMemoryDB[K.logs] = Array.isArray(logs) ? logs : [];
+
     if(typeof SupaDB!=='undefined'){
       SupaDB.autoInit();
       const res = await SupaDB.fetchSupabaseData();
       if(res.ok){
-        inMemoryDB[K.students] = res.data.students;
-        inMemoryDB[K.courses] = res.data.courses;
-        inMemoryDB[K.quizzes] = res.data.quizzes;
-        inMemoryDB[K.submissions] = res.data.submissions;
-        inMemoryDB[K.logs] = res.data.logs;
+        sSet(K.students, Array.isArray(res.data.students) ? res.data.students : []);
+        sSet(K.courses, Array.isArray(res.data.courses) ? res.data.courses : []);
+        sSet(K.quizzes, Array.isArray(res.data.quizzes) ? res.data.quizzes : []);
+        sSet(K.submissions, Array.isArray(res.data.submissions) ? res.data.submissions : []);
+        sSet(K.logs, Array.isArray(res.data.logs) ? res.data.logs : []);
         return;
       }
     }
-    inMemoryDB[K.students] = [];
-    inMemoryDB[K.courses] = [];
-    inMemoryDB[K.quizzes] = [];
-    inMemoryDB[K.submissions] = [];
-    inMemoryDB[K.logs] = [];
   }
 
   /* ═══ CONFIG ═══ */
@@ -87,6 +99,9 @@ const App = (function(){
       const r = Math.random()*16|0;
       return (c==='x'?r:(r&0x3|0x8)).toString(16);
     });
+  }
+  function normalizeStudentId(studentId){
+    return String(studentId||'').trim().toUpperCase();
   }
 
   /** Auto-generate next student ID like STU000001, STU000002, etc. */
@@ -214,6 +229,7 @@ const App = (function(){
   function addStudent(s){
     const arr = getStudents();
     s.id = s.id || genId();
+    s.studentId = normalizeStudentId(s.studentId || generateStudentId());
     s.password = s.password || btoa('student123');
     s.createdAt = new Date().toISOString();
     arr.push(s);
@@ -233,7 +249,8 @@ const App = (function(){
 
   function loginStudent(studentId, password){
     const students = getStudents();
-    const s = students.find(x=> x.studentId===studentId);
+    const normalizedId = normalizeStudentId(studentId);
+    const s = students.find(x=> normalizeStudentId(x.studentId)===normalizedId);
     if(!s) return {ok:false, error:'Student ID not found'};
     if(s.password !== btoa(password)) return {ok:false, error:'Invalid password'};
     sSet(K.authStudent, {id:s.id, studentId:s.studentId, name:s.name, loginAt:new Date().toISOString()});
@@ -532,7 +549,7 @@ const App = (function(){
   function seedDemoData(){
     // Auto-init Supabase if configured
     if(typeof SupaDB!=='undefined') SupaDB.autoInit();
-    if(getCourses().length>0) return; // Already seeded
+    if(getStudents().length>0 || getCourses().length>0 || getQuizzes().length>0 || getSubmissions().length>0) return;
 
     // Add sample courses
     addCourse({code:'CS201',name:'Data Structures & Algorithms',professor:'Prof. A. Hassan',semester:'Spring 2025'});
