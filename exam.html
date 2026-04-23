@@ -21,7 +21,7 @@
   <div class="header-right">
     <div class="pill neutral" id="sebPill"><span class="dot-indicator"></span> detecting…</div>
     <button class="btn-icon" id="themeToggle" title="Toggle theme">☀️</button>
-    <span class="text-muted text-sm" id="userInfo"></span>
+    <div class="profile-trigger" id="profileTrigger" title="My Profile"></div>
   </div>
 </header>
 
@@ -157,6 +157,10 @@
 
   const student = App.getLoggedInStudent();
   if(!student){ window.location.href='login.html'; return; }
+
+  // Set profile avatar initials
+  const initials = student.name.split(' ').map(w=>w[0]).join('').slice(0,2);
+  document.getElementById('profileTrigger').textContent = initials;
 
   // Get quiz from URL
   const params = new URLSearchParams(window.location.search);

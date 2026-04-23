@@ -21,12 +21,41 @@
   <div class="header-right">
     <div class="pill neutral" id="sebPill"><span class="dot-indicator"></span> detecting…</div>
     <button class="btn-icon" id="themeToggle" title="Toggle theme">☀️</button>
-    <span class="text-muted text-sm" id="userInfo"></span>
-    <button class="btn btn-ghost btn-sm" id="logoutBtn">Sign Out</button>
+    <div class="profile-trigger" id="profileTrigger" title="My Profile"></div>
   </div>
 </header>
 
 <main class="page-container">
+
+<!-- PROFILE POPUP -->
+<div class="profile-overlay" id="profileOverlay"></div>
+<div class="profile-dropdown" id="profileDropdown">
+  <div class="pd-header">
+    <div class="pd-avatar" id="pdAvatar"></div>
+    <div class="pd-name" id="pdName"></div>
+    <div class="pd-sid" id="pdSid"></div>
+    <div class="pd-email" id="pdEmail"></div>
+    <div class="pd-joined" id="pdJoined"></div>
+  </div>
+  <div class="pd-body">
+    <div class="pd-section-title">Performance Overview</div>
+    <div class="pd-stats" id="pdStats"></div>
+    <div class="pd-section-title">Overall Score</div>
+    <div class="pd-perf-bar"><div class="fill" id="pdPerfFill"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:.8rem">
+      <span style="font-size:.62rem;color:var(--text-tertiary)">0%</span>
+      <span style="font-size:.72rem;font-weight:600;font-family:var(--mono)" id="pdPerfPct">0%</span>
+      <span style="font-size:.62rem;color:var(--text-tertiary)">100%</span>
+    </div>
+    <div class="pd-section-title">Recent Results</div>
+    <div class="pd-recent" id="pdRecent"></div>
+  </div>
+  <div class="pd-footer">
+    <button class="btn btn-ghost btn-sm" id="pdExportCSV">⬇ Export Analytics CSV</button>
+    <button class="btn btn-ghost btn-sm" id="pdExportJSON">⬇ Export JSON</button>
+    <button class="btn btn-danger btn-sm" id="pdLogout">Sign Out</button>
+  </div>
+</div>
 
   <!-- ALL RESULTS LIST (no specific submission) -->
   <div id="allResults">
@@ -262,11 +291,47 @@
     });
   }
 
-  // Logout
-  document.getElementById('logoutBtn').addEventListener('click', ()=>{
-    App.logoutStudent();
-    window.location.href='login.html';
-  });
+  // ===== PROFILE POPUP =====
+  (function initProfilePopup(){
+    const fullStudent = App.getStudents().find(s=>s.id===student.id);
+    const initials = student.name.split(' ').map(w=>w[0]).join('').slice(0,2);
+    document.getElementById('profileTrigger').textContent = initials;
+    document.getElementById('pdAvatar').textContent = initials;
+    document.getElementById('pdName').textContent = student.name;
+    document.getElementById('pdSid').textContent = student.studentId;
+    document.getElementById('pdEmail').textContent = fullStudent&&fullStudent.email ? fullStudent.email : 'No email set';
+    document.getElementById('pdJoined').textContent = 'Joined '+App.formatTime(fullStudent?fullStudent.createdAt:'');
+    const a = App.getStudentAnalytics(student.id);
+    document.getElementById('pdStats').innerHTML = `
+      <div class="pd-stat"><div class="v" style="color:var(--accent)">${a.totalQuizzes}</div><div class="l">Exams Taken</div></div>
+      <div class="pd-stat"><div class="v" style="color:var(--green)">${a.passed}</div><div class="l">Passed</div></div>
+      <div class="pd-stat"><div class="v" style="color:var(--red)">${a.failed}</div><div class="l">Failed</div></div>
+      <div class="pd-stat"><div class="v" style="color:var(--accent)">${a.avgPct}%</div><div class="l">Avg Score</div></div>
+      <div class="pd-stat"><div class="v" style="color:var(--green)">${a.passRate}%</div><div class="l">Pass Rate</div></div>
+      <div class="pd-stat"><div class="v" style="color:var(--violet)">${App.formatDuration(a.totalTime)}</div><div class="l">Total Time</div></div>`;
+    const perfColor = a.avgPct>=70?'var(--green)':a.avgPct>=50?'var(--amber)':'var(--red)';
+    document.getElementById('pdPerfFill').style.width = a.avgPct+'%';
+    document.getElementById('pdPerfFill').style.background = `linear-gradient(90deg,${perfColor},var(--accent))`;
+    document.getElementById('pdPerfPct').textContent = a.avgPct+'%';
+    document.getElementById('pdPerfPct').style.color = perfColor;
+    const recent = a.details.slice(-5).reverse();
+    document.getElementById('pdRecent').innerHTML = recent.length
+      ? recent.map(d=>`<div class="pd-recent-item"><span class="name">${App.escHtml(d.quizTitle)}</span><span class="score" style="color:${d.status==='Passed'?'var(--green)':d.status==='Failed'?'var(--red)':'var(--text-tertiary)'}">${d.score}/${d.maxScore} (${d.percentage}%)</span></div>`).join('')
+      : '<div style="font-size:.72rem;color:var(--text-tertiary);text-align:center;padding:.5rem">No results yet</div>';
+    const trigger=document.getElementById('profileTrigger'),dropdown=document.getElementById('profileDropdown'),overlay=document.getElementById('profileOverlay');
+    trigger.addEventListener('click',()=>{dropdown.classList.toggle('open');overlay.classList.toggle('open');});
+    overlay.addEventListener('click',()=>{dropdown.classList.remove('open');overlay.classList.remove('open');});
+    document.getElementById('pdExportCSV').addEventListener('click',()=>{
+      const a2=App.getStudentAnalytics(student.id);
+      App.exportCSV('my_analytics_'+student.studentId+'.csv',['Quiz','Course','Score','Max','Percentage','Time (s)','Correct','Incorrect','Unanswered','Status','Date','Comments'],a2.details.map(d=>[d.quizTitle,d.courseCode,d.score,d.maxScore,d.percentage+'%',d.timeSpent,d.correct,d.incorrect,d.unanswered,d.status,d.submittedAt,d.adminComments]));
+      App.showToast('Analytics CSV exported!','success');
+    });
+    document.getElementById('pdExportJSON').addEventListener('click',()=>{
+      App.exportJSON('my_analytics_'+student.studentId+'.json',App.getStudentAnalytics(student.id));
+      App.showToast('Analytics JSON exported!','success');
+    });
+    document.getElementById('pdLogout').addEventListener('click',()=>{App.logoutStudent();window.location.href='login.html';});
+  })();
 
   // Debug
   document.getElementById('debugBar').addEventListener('click', ()=>{
