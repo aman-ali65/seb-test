@@ -32,6 +32,8 @@ const App = (function(){
     logKeys:       true,
     siteName:      'SEB Exam Portal',
     siteUrl:       '',
+    supabaseUrl:   '',
+    supabaseKey:   '',
   };
 
   /* ═══ STORAGE HELPERS ═══ */
@@ -106,6 +108,7 @@ const App = (function(){
     logs.push(entry);
     if(logs.length > 5000) logs.splice(0, logs.length - 5000);
     sSet(K.logs, logs);
+    if(typeof SupaDB!=='undefined') SupaDB.syncLog(entry);
     if(type==='WARN'||type==='ERROR'){
       const sessions = sGet(K.sessions,[]);
       const s = sessions.find(x=>x.id===SESSION_ID);
@@ -187,15 +190,17 @@ const App = (function(){
     s.createdAt = new Date().toISOString();
     arr.push(s);
     saveStudents(arr);
+    if(typeof SupaDB!=='undefined') SupaDB.syncStudent(s);
     return s;
   }
   function removeStudent(id){
     saveStudents(getStudents().filter(s=>s.id!==id));
+    if(typeof SupaDB!=='undefined') SupaDB.syncDeleteStudent(id);
   }
   function updateStudent(id, patch){
     const arr = getStudents();
     const i = arr.findIndex(s=>s.id===id);
-    if(i>=0){ Object.assign(arr[i], patch); saveStudents(arr); }
+    if(i>=0){ Object.assign(arr[i], patch); saveStudents(arr); if(typeof SupaDB!=='undefined') SupaDB.syncStudent(arr[i]); }
   }
 
   function loginStudent(studentId, password){
@@ -249,18 +254,19 @@ const App = (function(){
     c.createdAt = new Date().toISOString();
     arr.push(c);
     saveCourses(arr);
+    if(typeof SupaDB!=='undefined') SupaDB.syncCourse(c);
     log('ADMIN','course_created','Course: '+c.code+' — '+c.name);
     return c;
   }
   function updateCourse(id, patch){
     const arr = getCourses();
     const i = arr.findIndex(c=>c.id===id);
-    if(i>=0){ Object.assign(arr[i], patch); saveCourses(arr); }
+    if(i>=0){ Object.assign(arr[i], patch); saveCourses(arr); if(typeof SupaDB!=='undefined') SupaDB.syncCourse(arr[i]); }
   }
   function removeCourse(id){
     saveCourses(getCourses().filter(c=>c.id!==id));
-    // Also remove quizzes in this course
     saveQuizzes(getQuizzes().filter(q=>q.courseId!==id));
+    if(typeof SupaDB!=='undefined') SupaDB.syncDeleteCourse(id);
     log('ADMIN','course_deleted','Course ID: '+id);
   }
 
@@ -275,16 +281,18 @@ const App = (function(){
     q.questions = q.questions || [];
     arr.push(q);
     saveQuizzes(arr);
+    if(typeof SupaDB!=='undefined') SupaDB.syncQuiz(q);
     log('ADMIN','quiz_created','Quiz: '+q.title+' ('+q.questions.length+' questions)');
     return q;
   }
   function updateQuiz(id, patch){
     const arr = getQuizzes();
     const i = arr.findIndex(q=>q.id===id);
-    if(i>=0){ Object.assign(arr[i], patch); saveQuizzes(arr); }
+    if(i>=0){ Object.assign(arr[i], patch); saveQuizzes(arr); if(typeof SupaDB!=='undefined') SupaDB.syncQuiz(arr[i]); }
   }
   function removeQuiz(id){
     saveQuizzes(getQuizzes().filter(q=>q.id!==id));
+    if(typeof SupaDB!=='undefined') SupaDB.syncDeleteQuiz(id);
     log('ADMIN','quiz_deleted','Quiz ID: '+id);
   }
   function getQuizById(id){ return getQuizzes().find(q=>q.id===id) || null; }
@@ -303,13 +311,14 @@ const App = (function(){
     sub.adminScore = null;
     arr.push(sub);
     saveSubmissions(arr);
+    if(typeof SupaDB!=='undefined') SupaDB.syncSubmission(sub);
     log('INFO','exam_submitted','Student '+sub.studentId+' submitted quiz '+sub.quizId);
     return sub;
   }
   function updateSubmission(id, patch){
     const arr = getSubmissions();
     const i = arr.findIndex(s=>s.id===id);
-    if(i>=0){ Object.assign(arr[i], patch); saveSubmissions(arr); }
+    if(i>=0){ Object.assign(arr[i], patch); saveSubmissions(arr); if(typeof SupaDB!=='undefined') SupaDB.syncSubmission(arr[i]); }
   }
   function getSubmissionsByStudent(studentId){
     return getSubmissions().filter(s=>s.studentId===studentId);
@@ -493,6 +502,8 @@ const App = (function(){
 
   /* ═══ SEED DATA ═══ */
   function seedDemoData(){
+    // Auto-init Supabase if configured
+    if(typeof SupaDB!=='undefined') SupaDB.autoInit();
     if(getCourses().length>0) return; // Already seeded
 
     // Add sample courses
