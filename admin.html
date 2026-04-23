@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Admin Panel — SEB Exam Portal</title>
+<meta name="description" content="Admin panel for managing courses, quizzes, students, and exam results."/>
+<link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body>
+
+<div class="gradient-bg"></div>
+
+<header class="site-header">
+  <a href="index.html" class="logo">SEB<span class="accent">Portal</span> <span class="dot"></span></a>
+  <div class="header-right">
+    <div class="pill neutral" id="sebPill"><span class="dot-indicator"></span> detecting…</div>
+    <button class="btn-icon" id="themeToggle" title="Toggle theme">☀️</button>
+    <span class="text-muted text-sm" id="userInfo"></span>
+    <button class="btn btn-ghost btn-sm" id="logoutBtn">Sign Out</button>
+  </div>
+</header>
+
+<main class="page-container wide">
+  <div class="page-header">
+    <h1 class="page-title">Admin Panel</h1>
+    <p class="page-subtitle">Manage everything — courses, quizzes, students, results, and portal settings</p>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs" id="adminTabs">
+    <button class="tab-btn active" data-tab="overview">Overview</button>
+    <button class="tab-btn" data-tab="courses">Courses</button>
+    <button class="tab-btn" data-tab="quizzes">Quiz Manager</button>
+    <button class="tab-btn" data-tab="students">Students</button>
+    <button class="tab-btn" data-tab="review">Review & Grade</button>
+    <button class="tab-btn" data-tab="logs">Activity Logs</button>
+    <button class="tab-btn" data-tab="sessions">Sessions</button>
+    <button class="tab-btn" data-tab="seo">SEO & Schema</button>
+    <button class="tab-btn" data-tab="config">Configuration</button>
+  </div>
+
+  <!-- ═══ TAB: OVERVIEW ═══ -->
+  <div class="tab-panel active" id="tab-overview">
+    <div class="stat-grid" id="statsGrid"></div>
+    <div class="divider"></div>
+    <div class="grid-2">
+      <div>
+        <h3 style="font-size:.95rem;font-weight:600;margin-bottom:.8rem">Activity Heatmap (24h)</h3>
+        <div id="heatmap" style="display:flex;gap:3px;align-items:flex-end;height:80px;padding:.5rem 0"></div>
+      </div>
+      <div>
+        <h3 style="font-size:.95rem;font-weight:600;margin-bottom:.8rem">Recent Events</h3>
+        <div class="scroll-box" style="max-height:200px" id="recentEvents"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: COURSES ═══ -->
+  <div class="tab-panel" id="tab-courses">
+    <div class="flex-between mb-2">
+      <h3 style="font-size:1rem;font-weight:600">Manage Courses</h3>
+      <button class="btn btn-primary btn-sm" id="addCourseBtn">+ Add Course</button>
+    </div>
+    <div id="coursesGrid" class="grid-3"></div>
+
+    <!-- Add Course Form (hidden) -->
+    <div id="courseForm" class="card no-hover hidden mt-2">
+      <div class="card-head"><div class="card-title">Add / Edit Course</div></div>
+      <div class="card-body">
+        <input type="hidden" id="cfId"/>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Course Code</label><input class="form-input" id="cfCode" placeholder="CS201"/></div>
+          <div class="form-group"><label class="form-label">Course Name</label><input class="form-input" id="cfName" placeholder="Data Structures"/></div>
+          <div class="form-group"><label class="form-label">Professor</label><input class="form-input" id="cfProf" placeholder="Prof. Smith"/></div>
+          <div class="form-group"><label class="form-label">Semester</label><input class="form-input" id="cfSem" placeholder="Spring 2025"/></div>
+        </div>
+        <div class="flex-row mt-1">
+          <button class="btn btn-primary btn-sm" id="cfSave">Save Course</button>
+          <button class="btn btn-ghost btn-sm" id="cfCancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: QUIZ MANAGER ═══ -->
+  <div class="tab-panel" id="tab-quizzes">
+    <div class="flex-between mb-2">
+      <h3 style="font-size:1rem;font-weight:600">Quiz Manager</h3>
+      <div class="flex-row gap-1">
+        <button class="btn btn-ghost btn-sm" id="downloadTemplates">📄 Templates</button>
+        <button class="btn btn-primary btn-sm" id="addQuizBtn">+ Create Quiz</button>
+      </div>
+    </div>
+
+    <!-- Import Zone -->
+    <div class="card no-hover mb-2">
+      <div class="card-head"><div class="card-title">📥 Import Quiz (XML / CSV / JSON)</div></div>
+      <div class="card-body">
+        <div class="drop-zone" id="importDropZone">
+          <div class="icon">📂</div>
+          <div class="text">Drop file here or click to browse</div>
+          <div class="hint">Supports .xml, .csv, .json formats</div>
+          <input type="file" id="importFileInput" accept=".xml,.csv,.json" style="display:none"/>
+        </div>
+        <div id="importPreview" class="hidden mt-2"></div>
+      </div>
+    </div>
+
+    <!-- Quiz List -->
+    <div id="quizListAdmin"></div>
+
+    <!-- Quiz Editor (hidden) -->
+    <div id="quizEditor" class="card no-hover hidden mt-2">
+      <div class="card-head">
+        <div class="card-title" id="qeTitle">Create Quiz</div>
+        <button class="btn btn-ghost btn-sm" id="qeClose">✕ Close</button>
+      </div>
+      <div class="card-body">
+        <input type="hidden" id="qeId"/>
+        <div class="grid-2 mb-2">
+          <div class="form-group"><label class="form-label">Quiz Title</label><input class="form-input" id="qeQuizTitle" placeholder="Midterm Exam"/></div>
+          <div class="form-group"><label class="form-label">Course</label><select class="form-input" id="qeCourse"></select></div>
+          <div class="form-group"><label class="form-label">Duration (minutes)</label><input class="form-input" type="number" id="qeDuration" value="60" min="1"/></div>
+          <div class="form-group"><label class="form-label">Total Marks</label><input class="form-input" type="number" id="qeMarks" value="30"/></div>
+          <div class="form-group"><label class="form-label">Passing Marks</label><input class="form-input" type="number" id="qePassing" value="15"/></div>
+          <div class="form-group"><label class="form-label">Description</label><input class="form-input" id="qeDesc" placeholder="Brief description…"/></div>
+        </div>
+        <div class="flex-row mb-2">
+          <label class="toggle-wrap"><input type="checkbox" class="toggle-input" id="qeActive"/><span class="toggle-switch"></span> Active</label>
+          <label class="toggle-wrap" style="margin-left:1rem"><input type="checkbox" class="toggle-input" id="qeSEB"/><span class="toggle-switch"></span> Require SEB</label>
+        </div>
+        <div class="divider"></div>
+        <div class="flex-between mb-1">
+          <h4 style="font-size:.9rem;font-weight:600">Questions (<span id="qeQcount">0</span>)</h4>
+          <button class="btn btn-ghost btn-sm" id="qeAddQ">+ Add Question</button>
+        </div>
+        <div id="qeQuestions"></div>
+        <div class="divider"></div>
+        <div class="flex-row">
+          <button class="btn btn-primary btn-sm" id="qeSave">Save Quiz</button>
+          <button class="btn btn-ghost btn-sm" id="qeExportXML">Export XML</button>
+          <button class="btn btn-ghost btn-sm" id="qeExportCSV">Export CSV</button>
+          <button class="btn btn-ghost btn-sm" id="qeExportJSON">Export JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: STUDENTS ═══ -->
+  <div class="tab-panel" id="tab-students">
+    <div class="flex-between mb-2">
+      <h3 style="font-size:1rem;font-weight:600">Student Management</h3>
+      <div class="flex-row gap-1">
+        <button class="btn btn-ghost btn-sm" id="importStudentsBtn">📥 Import CSV</button>
+        <button class="btn btn-primary btn-sm" id="addStudentBtn">+ Add Student</button>
+      </div>
+    </div>
+    <div id="studentsList"></div>
+    <!-- Add Student Form -->
+    <div id="studentForm" class="card no-hover hidden mt-2">
+      <div class="card-head"><div class="card-title">Add Student</div></div>
+      <div class="card-body">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Student ID</label><input class="form-input" id="sfSid" placeholder="STU001"/></div>
+          <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="sfName" placeholder="John Doe"/></div>
+          <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="sfEmail" placeholder="john@mail.com"/></div>
+          <div class="form-group"><label class="form-label">Password</label><input class="form-input" id="sfPass" value="student123"/></div>
+        </div>
+        <div class="flex-row mt-1">
+          <button class="btn btn-primary btn-sm" id="sfSave">Add Student</button>
+          <button class="btn btn-ghost btn-sm" id="sfCancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <!-- Import Students Modal -->
+    <div id="importStudentsForm" class="card no-hover hidden mt-2">
+      <div class="card-head"><div class="card-title">Bulk Import Students (CSV)</div></div>
+      <div class="card-body">
+        <p class="text-muted text-sm mb-1">CSV format: studentId,name,email,password</p>
+        <textarea class="form-input" id="isCSV" rows="5" placeholder="studentId,name,email,password&#10;STU002,Jane Doe,jane@mail.com,pass123"></textarea>
+        <div class="flex-row mt-1">
+          <button class="btn btn-primary btn-sm" id="isImport">Import</button>
+          <button class="btn btn-ghost btn-sm" id="isCancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: REVIEW & GRADE ═══ -->
+  <div class="tab-panel" id="tab-review">
+    <div class="flex-between mb-2">
+      <h3 style="font-size:1rem;font-weight:600">Review & Grade Submissions</h3>
+      <div class="flex-row gap-1">
+        <select class="form-input" id="rvFilterQuiz" style="width:auto"><option value="">All Quizzes</option></select>
+        <select class="form-input" id="rvFilterStatus" style="width:auto">
+          <option value="">All Status</option>
+          <option value="pending">Pending Review</option>
+          <option value="reviewed">Reviewed</option>
+          <option value="published">Published</option>
+        </select>
+      </div>
+    </div>
+    <div id="reviewList"></div>
+
+    <!-- Review Detail (hidden) -->
+    <div id="reviewDetail" class="card no-hover hidden mt-2">
+      <div class="card-head">
+        <div class="card-title" id="rvDetailTitle">Review Submission</div>
+        <button class="btn btn-ghost btn-sm" id="rvDetailClose">✕ Close</button>
+      </div>
+      <div class="card-body">
+        <div class="stat-grid mb-2" id="rvDetailStats"></div>
+        <div id="rvDetailQuestions"></div>
+        <div class="divider"></div>
+        <div class="form-group">
+          <label class="form-label">Admin Comments (sent to student)</label>
+          <textarea class="form-input" id="rvComment" rows="3" placeholder="Enter feedback for the student…"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Adjusted Score (optional, leave blank to keep auto-score)</label>
+          <input class="form-input" type="number" id="rvAdjustScore" style="width:120px"/>
+        </div>
+        <div class="flex-row mt-1">
+          <button class="btn btn-primary btn-sm" id="rvSaveReview">Save Review</button>
+          <button class="btn btn-success btn-sm" id="rvPublish">Publish Results to Student</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: LOGS ═══ -->
+  <div class="tab-panel" id="tab-logs">
+    <div class="toolbar">
+      <select class="form-input" id="logFilter" style="width:auto">
+        <option value="">All types</option>
+        <option value="SEB">SEB</option><option value="WARN">WARN</option><option value="INFO">INFO</option>
+        <option value="ADMIN">ADMIN</option><option value="ERROR">ERROR</option>
+      </select>
+      <input type="text" class="form-input" id="logSearch" placeholder="Search events…"/>
+      <span class="text-muted text-sm" id="logCount">0</span>
+      <button class="btn btn-ghost btn-sm" id="exportLogsBtn">⬇ CSV</button>
+      <button class="btn btn-danger btn-sm" id="clearLogsBtn">Clear</button>
+    </div>
+    <div class="scroll-box">
+      <table class="data-table">
+        <thead><tr><th style="min-width:120px">Time</th><th>Type</th><th>Session</th><th>Event</th><th>Detail</th></tr></thead>
+        <tbody id="logTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: SESSIONS ═══ -->
+  <div class="tab-panel" id="tab-sessions">
+    <div class="flex-between mb-2">
+      <p class="text-muted">All browser sessions stored in localStorage</p>
+      <button class="btn btn-danger btn-sm" id="clearSessionsBtn">Clear Sessions</button>
+    </div>
+    <div id="sessionList"></div>
+  </div>
+
+  <!-- ═══ TAB: SEO & SCHEMA ═══ -->
+  <div class="tab-panel" id="tab-seo">
+    <div class="grid-2">
+      <div class="card no-hover">
+        <div class="card-head"><div class="card-title">🗺️ Sitemap.xml</div></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Base URL</label>
+            <input class="form-input" id="seoBaseUrl" placeholder="https://username.github.io/repo"/>
+          </div>
+          <button class="btn btn-primary btn-sm mb-2" id="genSitemap">Generate Sitemap</button>
+          <textarea class="form-input" id="sitemapOutput" rows="8" readonly style="font-family:var(--mono);font-size:.72rem"></textarea>
+          <button class="btn btn-ghost btn-sm mt-1" id="downloadSitemap">⬇ Download</button>
+        </div>
+      </div>
+      <div class="card no-hover">
+        <div class="card-head"><div class="card-title">🤖 Robots.txt</div></div>
+        <div class="card-body">
+          <button class="btn btn-primary btn-sm mb-2" id="genRobots">Generate Robots.txt</button>
+          <textarea class="form-input" id="robotsOutput" rows="6" readonly style="font-family:var(--mono);font-size:.72rem"></textarea>
+          <button class="btn btn-ghost btn-sm mt-1" id="downloadRobots">⬇ Download</button>
+        </div>
+      </div>
+      <div class="card no-hover" style="grid-column:1/-1">
+        <div class="card-head"><div class="card-title">📋 Schema.org JSON-LD</div></div>
+        <div class="card-body">
+          <div class="grid-2 mb-1">
+            <div class="form-group"><label class="form-label">Course Name</label><input class="form-input" id="schemaCourse" placeholder="Data Structures"/></div>
+            <div class="form-group"><label class="form-label">Quiz Title</label><input class="form-input" id="schemaQuiz" placeholder="Midterm Exam"/></div>
+          </div>
+          <button class="btn btn-primary btn-sm mb-2" id="genSchema">Generate Schema</button>
+          <textarea class="form-input" id="schemaOutput" rows="10" readonly style="font-family:var(--mono);font-size:.72rem"></textarea>
+          <button class="btn btn-ghost btn-sm mt-1" id="downloadSchema">⬇ Download</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: CONFIGURATION ═══ -->
+  <div class="tab-panel" id="tab-config">
+    <div class="grid-2">
+      <div class="card no-hover">
+        <div class="card-head"><div class="card-title">🔐 Admin Credentials</div></div>
+        <div class="card-body">
+          <div class="cfg-row"><div><div class="cfg-label">Username</div></div><div class="flex-row"><span class="cfg-val" id="cfgUser"></span><button class="btn btn-ghost btn-sm" id="changeUserBtn">Change</button></div></div>
+          <div class="cfg-row"><div><div class="cfg-label">Password</div></div><div class="flex-row"><span class="cfg-val">••••••••</span><button class="btn btn-ghost btn-sm" id="changePassBtn">Change</button></div></div>
+        </div>
+      </div>
+      <div class="card no-hover">
+        <div class="card-head"><div class="card-title">🛡️ Security & Monitoring</div></div>
+        <div class="card-body">
+          <div class="cfg-row"><div><div class="cfg-label">SEB Enforcement</div><div class="cfg-desc">Lock exams unless SEB detected</div></div><label class="toggle-wrap"><input type="checkbox" class="toggle-input" id="cfgSEB"/><span class="toggle-switch"></span></label></div>
+          <div class="cfg-row"><div><div class="cfg-label">Log Focus/Blur</div><div class="cfg-desc">Track window switching</div></div><label class="toggle-wrap"><input type="checkbox" class="toggle-input" id="cfgFocus"/><span class="toggle-switch"></span></label></div>
+          <div class="cfg-row"><div><div class="cfg-label">Log Clipboard</div><div class="cfg-desc">Track copy/paste</div></div><label class="toggle-wrap"><input type="checkbox" class="toggle-input" id="cfgClip"/><span class="toggle-switch"></span></label></div>
+          <div class="cfg-row"><div><div class="cfg-label">Log Right-Click</div><div class="cfg-desc">Track context menu</div></div><label class="toggle-wrap"><input type="checkbox" class="toggle-input" id="cfgRC"/><span class="toggle-switch"></span></label></div>
+          <div class="cfg-row"><div><div class="cfg-label">Log Keyboard</div><div class="cfg-desc">Track Ctrl+C/V/P etc.</div></div><label class="toggle-wrap"><input type="checkbox" class="toggle-input" id="cfgKeys"/><span class="toggle-switch"></span></label></div>
+        </div>
+      </div>
+      <div class="card no-hover" style="grid-column:1/-1">
+        <div class="card-head"><div class="card-title">💾 Data Management</div></div>
+        <div class="card-body">
+          <div class="flex-row gap-2">
+            <button class="btn btn-primary btn-sm" id="saveConfigBtn">💾 Save Configuration</button>
+            <button class="btn btn-ghost btn-sm" id="exportAllBtn">⬇ Export All Data</button>
+            <button class="btn btn-ghost btn-sm" id="importAllBtn">📥 Import Data</button>
+            <input type="file" id="importAllFile" accept=".json" style="display:none"/>
+            <button class="btn btn-danger btn-sm" id="resetAllBtn">🗑️ Reset Everything</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div id="debugBar">🔧 toggle SEB (demo)</div>
+<div class="toast-container"></div>
+
+<script src="js/app.js"></script>
+<script src="js/quiz-engine.js"></script>
+<script src="js/admin-engine.js"></script>
+<script>
+(function(){
+  'use strict';
+  App.initTheme();
+  App.seedDemoData();
+  App.detectSEB();
+  App.initHeader('admin');
+
+  const admin = App.getLoggedInAdmin();
+  if(!admin){ window.location.href='login.html'; return; }
+  App.log('ADMIN','admin_panel_opened','Admin panel accessed');
+
+  // ═══ TABS ═══
+  document.querySelectorAll('#adminTabs .tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('#adminTabs .tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+      refreshTab(btn.dataset.tab);
+    });
+  });
+
+  function refreshTab(tab){
+    const fns = {overview:renderOverview, courses:renderCourses, quizzes:renderQuizzes, students:renderStudents, review:renderReview, logs:renderLogs, sessions:renderSessions, config:renderConfig};
+    if(fns[tab]) fns[tab]();
+  }
+
+  // ═══ OVERVIEW ═══
+  function renderOverview(){
+    const a = AdminEngine.getAnalytics();
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-tile st-blue"><div class="sval">${a.totalLogs}</div><div class="slbl">Log Entries</div></div>
+      <div class="stat-tile st-red"><div class="sval">${a.totalWarnings}</div><div class="slbl">Warnings</div></div>
+      <div class="stat-tile st-violet"><div class="sval">${a.totalSebEvents}</div><div class="slbl">SEB Events</div></div>
+      <div class="stat-tile st-green"><div class="sval">${a.totalSessions}</div><div class="slbl">Sessions</div></div>
+      <div class="stat-tile st-cyan"><div class="sval">${a.totalStudents}</div><div class="slbl">Students</div></div>
+      <div class="stat-tile st-blue"><div class="sval">${a.totalCourses}</div><div class="slbl">Courses</div></div>
+      <div class="stat-tile st-amber"><div class="sval">${a.totalQuizzes}</div><div class="slbl">Quizzes</div></div>
+      <div class="stat-tile st-green"><div class="sval">${a.totalSubmissions}</div><div class="slbl">Submissions</div></div>
+      <div class="stat-tile st-red"><div class="sval">${a.pendingReview}</div><div class="slbl">Pending Review</div></div>
+      <div class="stat-tile st-cyan"><div class="sval">${a.avgScore}%</div><div class="slbl">Avg Score</div></div>
+      <div class="stat-tile st-violet"><div class="sval">${a.sebCompliance}%</div><div class="slbl">SEB Compliance</div></div>
+      <div class="stat-tile ${App.isSEB()?'st-green':'st-red'}"><div class="sval">${App.isSEB()?'ON':'OFF'}</div><div class="slbl">SEB Now</div></div>
+    `;
+
+    // Heatmap
+    const max = Math.max(1,...a.hourlyActivity);
+    document.getElementById('heatmap').innerHTML = a.hourlyActivity.map((v,h)=>{
+      const pct = (v/max)*100;
+      return `<div title="${h}:00 — ${v} events" style="flex:1;height:${Math.max(pct,4)}%;background:linear-gradient(to top,var(--accent),var(--violet));border-radius:3px 3px 0 0;min-width:8px;transition:height .5s"></div>`;
+    }).join('');
+
+    // Recent events
+    const logs = App.getLogs().slice(-12).reverse();
+    document.getElementById('recentEvents').innerHTML = logs.length ? logs.map(l=>`
+      <div style="display:flex;gap:8px;padding:6px 12px;border-bottom:1px solid var(--border);align-items:baseline;flex-wrap:wrap">
+        <span style="font-family:var(--mono);font-size:.66rem;color:var(--text-tertiary);white-space:nowrap">${App.formatTime(l.ts)}</span>
+        <span class="lb lb-${l.type}">${l.type}</span>
+        <span style="font-size:.76rem;font-family:var(--mono)">${App.escHtml(l.event)}</span>
+      </div>`).join('') : '<div class="empty-state"><div class="desc">No events yet</div></div>';
+  }
+
+  // ═══ COURSES ═══
+  function renderCourses(){
+    const courses = App.getCourses();
+    const el = document.getElementById('coursesGrid');
+    if(!courses.length){
+      el.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">📚</div><div class="title">No Courses</div><div class="desc">Create your first course.</div></div>';
+    } else {
+      el.innerHTML = courses.map(c=>{
+        const qCount = App.getQuizzesByCourse(c.id).length;
+        return `<div class="course-card">
+          <div class="course-code">${App.escHtml(c.code)}</div>
+          <div class="course-name">${App.escHtml(c.name)}</div>
+          <div class="course-meta"><span>👤 ${App.escHtml(c.professor||'')}</span><span>📅 ${App.escHtml(c.semester||'')}</span><span>📝 ${qCount} quizzes</span></div>
+          <div class="flex-row mt-1">
+            <button class="btn btn-ghost btn-sm" onclick="editCourse('${c.id}')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCourse('${c.id}')">Delete</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+  }
+  document.getElementById('addCourseBtn').addEventListener('click', ()=>{
+    document.getElementById('cfId').value = '';
+    document.getElementById('cfCode').value = '';
+    document.getElementById('cfName').value = '';
+    document.getElementById('cfProf').value = '';
+    document.getElementById('cfSem').value = '';
+    document.getElementById('courseForm').classList.remove('hidden');
+  });
+  document.getElementById('cfCancel').addEventListener('click', ()=> document.getElementById('courseForm').classList.add('hidden'));
+  document.getElementById('cfSave').addEventListener('click', ()=>{
+    const id = document.getElementById('cfId').value;
+    const data = {code:document.getElementById('cfCode').value.trim(),name:document.getElementById('cfName').value.trim(),professor:document.getElementById('cfProf').value.trim(),semester:document.getElementById('cfSem').value.trim()};
+    if(!data.code||!data.name){ App.showToast('Code and Name required','error'); return; }
+    if(id) App.updateCourse(id, data); else App.addCourse(data);
+    document.getElementById('courseForm').classList.add('hidden');
+    renderCourses();
+    App.showToast(id?'Course updated':'Course created','success');
+  });
+  window.editCourse = function(id){
+    const c = App.getCourses().find(x=>x.id===id); if(!c) return;
+    document.getElementById('cfId').value = c.id;
+    document.getElementById('cfCode').value = c.code;
+    document.getElementById('cfName').value = c.name;
+    document.getElementById('cfProf').value = c.professor||'';
+    document.getElementById('cfSem').value = c.semester||'';
+    document.getElementById('courseForm').classList.remove('hidden');
+  };
+  window.deleteCourse = function(id){
+    if(!confirm('Delete this course and all its quizzes?')) return;
+    App.removeCourse(id); renderCourses(); App.showToast('Course deleted','success');
+  };
+
+  // ═══ QUIZZES ═══
+  let editorQuestions = [];
+
+  function renderQuizzes(){
+    const quizzes = App.getQuizzes();
+    const courses = App.getCourses();
+    const el = document.getElementById('quizListAdmin');
+    if(!quizzes.length){
+      el.innerHTML = '<div class="empty-state"><div class="icon">📝</div><div class="title">No Quizzes</div><div class="desc">Create or import one.</div></div>';
+    } else {
+      el.innerHTML = quizzes.map(q=>{
+        const course = courses.find(c=>c.id===q.courseId);
+        const subs = App.getSubmissionsByQuiz(q.id);
+        return `<div class="card no-hover">
+          <div class="card-head">
+            <div class="card-title">${App.escHtml(q.title)}</div>
+            <div class="flex-row gap-1">
+              <span class="tag ${q.active?'open':'locked'}">${q.active?'Active':'Inactive'}</span>
+              ${q.sebRequired?'<span class="tag violet">SEB</span>':''}
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="info-grid">
+              <div class="tile"><div class="lbl">Course</div><div class="val">${course?App.escHtml(course.code):'-'}</div></div>
+              <div class="tile"><div class="lbl">Duration</div><div class="val">${App.formatDuration(q.duration||0)}</div></div>
+              <div class="tile"><div class="lbl">Questions</div><div class="val">${(q.questions||[]).length}</div></div>
+              <div class="tile"><div class="lbl">Marks</div><div class="val">${q.totalMarks||0}</div></div>
+              <div class="tile"><div class="lbl">Pass</div><div class="val">${q.passingMarks||0}</div></div>
+              <div class="tile"><div class="lbl">Submissions</div><div class="val">${subs.length}</div></div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <div class="flex-row gap-1">
+              <button class="btn btn-ghost btn-sm" onclick="editQuiz('${q.id}')">✏️ Edit</button>
+              <button class="btn btn-ghost btn-sm" onclick="toggleQuiz('${q.id}')">${q.active?'⏸ Deactivate':'▶ Activate'}</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteQuiz('${q.id}')">🗑️</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // Import
+  const dropZone = document.getElementById('importDropZone');
+  const fileInput = document.getElementById('importFileInput');
+  dropZone.addEventListener('click', ()=> fileInput.click());
+  dropZone.addEventListener('dragover', e=>{ e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', ()=> dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e=>{ e.preventDefault(); dropZone.classList.remove('dragover'); handleFile(e.dataTransfer.files[0]); });
+  fileInput.addEventListener('change', ()=>{ if(fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+  function handleFile(file){
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const text = reader.result;
+      const ext = file.name.split('.').pop().toLowerCase();
+      let result;
+      if(ext==='xml') result = QuizEngine.parseXML(text);
+      else if(ext==='csv') result = QuizEngine.parseCSV(text);
+      else if(ext==='json') result = QuizEngine.parseJSON(text);
+      else { App.showToast('Unsupported file type','error'); return; }
+
+      if(!result.ok){ App.showToast(result.error,'error'); return; }
+
+      const val = QuizEngine.validateQuestions(result.questions);
+      const preview = document.getElementById('importPreview');
+      preview.classList.remove('hidden');
+      preview.innerHTML = `
+        <div class="banner ${val.valid?'ok':'warn'}">
+          ${val.valid?'✓':'⚠'} <span>${result.questions.length} questions parsed from ${file.name}. ${val.valid?'All valid!':val.issues.join('; ')}</span>
+        </div>
+        <div class="flex-between">
+          <span class="text-muted text-sm">${result.meta.title?'Title: '+result.meta.title:''}</span>
+          <div class="flex-row gap-1">
+            <select id="importCourse" class="form-input" style="width:auto">
+              <option value="">Select Course…</option>
+              ${App.getCourses().map(c=>'<option value="'+c.id+'">'+App.escHtml(c.code)+' — '+App.escHtml(c.name)+'</option>').join('')}
+            </select>
+            <button class="btn btn-primary btn-sm" id="confirmImport">Import as Quiz</button>
+          </div>
+        </div>`;
+
+      document.getElementById('confirmImport').addEventListener('click', ()=>{
+        const courseId = document.getElementById('importCourse').value;
+        if(!courseId){ App.showToast('Select a course','error'); return; }
+        const totalMarks = result.questions.reduce((s,q)=>s+(q.points||1),0);
+        App.addQuiz({
+          courseId, title: result.meta.title || file.name.replace(/\.\w+$/,''),
+          description: result.meta.description || '', duration: (result.meta.duration||60)*60||3600,
+          totalMarks: result.meta.totalMarks || totalMarks, passingMarks: result.meta.passingMarks || Math.round(totalMarks/2),
+          questions: result.questions, active: false, sebRequired: false
+        });
+        preview.classList.add('hidden');
+        renderQuizzes();
+        App.showToast('Quiz imported with '+result.questions.length+' questions!','success');
+      });
+    };
+    reader.readAsText(file);
+  }
+
+  // Templates download
+  document.getElementById('downloadTemplates').addEventListener('click', ()=>{
+    const choice = prompt('Download template:\n1 = XML\n2 = CSV\n3 = JSON\n\nEnter 1, 2, or 3:');
+    if(choice==='1') downloadText('quiz_template.xml', QuizEngine.getSampleXML());
+    else if(choice==='2') downloadText('quiz_template.csv', QuizEngine.getSampleCSV());
+    else if(choice==='3') downloadText('quiz_template.json', QuizEngine.getSampleJSON());
+  });
+
+  // Quiz Editor
+  document.getElementById('addQuizBtn').addEventListener('click', ()=> openEditor(null));
+  document.getElementById('qeClose').addEventListener('click', ()=> document.getElementById('quizEditor').classList.add('hidden'));
+
+  function openEditor(quizId){
+    const courses = App.getCourses();
+    document.getElementById('qeCourse').innerHTML = '<option value="">Select…</option>'+courses.map(c=>'<option value="'+c.id+'">'+App.escHtml(c.code)+'</option>').join('');
+    if(quizId){
+      const q = App.getQuizById(quizId);
+      document.getElementById('qeId').value = q.id;
+      document.getElementById('qeQuizTitle').value = q.title;
+      document.getElementById('qeCourse').value = q.courseId;
+      document.getElementById('qeDuration').value = Math.round((q.duration||3600)/60);
+      document.getElementById('qeMarks').value = q.totalMarks||0;
+      document.getElementById('qePassing').value = q.passingMarks||0;
+      document.getElementById('qeDesc').value = q.description||'';
+      document.getElementById('qeActive').checked = q.active;
+      document.getElementById('qeSEB').checked = q.sebRequired;
+      editorQuestions = JSON.parse(JSON.stringify(q.questions||[]));
+      document.getElementById('qeTitle').textContent = 'Edit Quiz';
+    } else {
+      document.getElementById('qeId').value = '';
+      document.getElementById('qeQuizTitle').value = '';
+      document.getElementById('qeDuration').value = 60;
+      document.getElementById('qeMarks').value = 30;
+      document.getElementById('qePassing').value = 15;
+      document.getElementById('qeDesc').value = '';
+      document.getElementById('qeActive').checked = false;
+      document.getElementById('qeSEB').checked = false;
+      editorQuestions = [];
+      document.getElementById('qeTitle').textContent = 'Create Quiz';
+    }
+    renderEditorQuestions();
+    document.getElementById('quizEditor').classList.remove('hidden');
+    document.getElementById('quizEditor').scrollIntoView({behavior:'smooth'});
+  }
+  window.editQuiz = function(id){ openEditor(id); };
+  window.toggleQuiz = function(id){
+    const q = App.getQuizById(id);
+    App.updateQuiz(id, {active:!q.active});
+    renderQuizzes(); App.showToast(q.active?'Quiz deactivated':'Quiz activated','success');
+  };
+  window.deleteQuiz = function(id){
+    if(!confirm('Delete quiz?')) return;
+    App.removeQuiz(id); renderQuizzes(); App.showToast('Deleted','success');
+  };
+
+  document.getElementById('qeAddQ').addEventListener('click', ()=>{
+    editorQuestions.push({id:'q'+App.genId(),text:'',type:'mcq',options:['','','',''],answer:0,points:3,category:''});
+    renderEditorQuestions();
+  });
+
+  function renderEditorQuestions(){
+    document.getElementById('qeQcount').textContent = editorQuestions.length;
+    document.getElementById('qeQuestions').innerHTML = editorQuestions.map((q,i)=>`
+      <div class="review-q" style="border-left-color:var(--accent);margin-bottom:.8rem">
+        <div class="flex-between mb-1">
+          <span class="q-num">Q${i+1}</span>
+          <button class="btn btn-danger btn-sm" onclick="removeEditorQ(${i})">✕</button>
+        </div>
+        <div class="form-group"><input class="form-input" value="${App.escHtml(q.text)}" placeholder="Question text…" onchange="editorQuestions[${i}].text=this.value"/></div>
+        <div class="grid-2">
+          ${q.options.map((o,j)=>`<div class="form-group"><label class="form-label">Option ${String.fromCharCode(65+j)} ${j===q.answer?'✓ correct':''}</label><input class="form-input" value="${App.escHtml(o)}" onchange="editorQuestions[${i}].options[${j}]=this.value"/></div>`).join('')}
+        </div>
+        <div class="flex-row gap-1">
+          <div class="form-group"><label class="form-label">Correct (0-${q.options.length-1})</label><input class="form-input" type="number" value="${q.answer}" min="0" max="${q.options.length-1}" style="width:70px" onchange="editorQuestions[${i}].answer=parseInt(this.value)"/></div>
+          <div class="form-group"><label class="form-label">Points</label><input class="form-input" type="number" value="${q.points}" min="1" style="width:70px" onchange="editorQuestions[${i}].points=parseInt(this.value)"/></div>
+          <div class="form-group"><label class="form-label">Category</label><input class="form-input" value="${App.escHtml(q.category||'')}" style="width:120px" onchange="editorQuestions[${i}].category=this.value"/></div>
+        </div>
+      </div>`).join('');
+  }
+  window.removeEditorQ = function(i){ editorQuestions.splice(i,1); renderEditorQuestions(); };
+  window.editorQuestions = editorQuestions;
+
+  document.getElementById('qeSave').addEventListener('click', ()=>{
+    const courseId = document.getElementById('qeCourse').value;
+    const title = document.getElementById('qeQuizTitle').value.trim();
+    if(!courseId||!title){ App.showToast('Title and Course required','error'); return; }
+
+    const val = QuizEngine.validateQuestions(editorQuestions);
+    if(!val.valid && editorQuestions.length>0){
+      App.showToast('Fix issues: '+val.issues[0],'warning');
+    }
+
+    const data = {
+      courseId, title,
+      description: document.getElementById('qeDesc').value.trim(),
+      duration: parseInt(document.getElementById('qeDuration').value)*60 || 3600,
+      totalMarks: parseInt(document.getElementById('qeMarks').value) || 0,
+      passingMarks: parseInt(document.getElementById('qePassing').value) || 0,
+      active: document.getElementById('qeActive').checked,
+      sebRequired: document.getElementById('qeSEB').checked,
+      questions: editorQuestions
+    };
+
+    const qeId = document.getElementById('qeId').value;
+    if(qeId) App.updateQuiz(qeId, data); else App.addQuiz(data);
+    document.getElementById('quizEditor').classList.add('hidden');
+    renderQuizzes();
+    App.showToast(qeId?'Quiz updated':'Quiz created','success');
+  });
+
+  // Export quiz
+  function getCurrentEditorQuiz(){
+    return {
+      title: document.getElementById('qeQuizTitle').value,
+      description: document.getElementById('qeDesc').value,
+      duration: parseInt(document.getElementById('qeDuration').value)*60||3600,
+      totalMarks: parseInt(document.getElementById('qeMarks').value)||0,
+      passingMarks: parseInt(document.getElementById('qePassing').value)||0,
+      questions: editorQuestions
+    };
+  }
+  document.getElementById('qeExportXML').addEventListener('click', ()=> downloadText('quiz.xml', QuizEngine.exportAsXML(getCurrentEditorQuiz())));
+  document.getElementById('qeExportCSV').addEventListener('click', ()=> downloadText('quiz.csv', QuizEngine.exportAsCSV(getCurrentEditorQuiz())));
+  document.getElementById('qeExportJSON').addEventListener('click', ()=> downloadText('quiz.json', QuizEngine.exportAsJSON(getCurrentEditorQuiz())));
+
+  // ═══ STUDENTS ═══
+  function renderStudents(){
+    const students = App.getStudents();
+    const el = document.getElementById('studentsList');
+    if(!students.length){
+      el.innerHTML = '<div class="empty-state"><div class="icon">👥</div><div class="title">No Students</div><div class="desc">Add students so they can take exams.</div></div>';
+    } else {
+      el.innerHTML = `<div class="scroll-box"><table class="data-table">
+        <thead><tr><th>Student ID</th><th>Name</th><th>Email</th><th>Submissions</th><th>Created</th><th>Actions</th></tr></thead>
+        <tbody>${students.map(s=>{
+          const subs = App.getSubmissionsByStudent(s.id);
+          return `<tr>
+            <td>${App.escHtml(s.studentId)}</td>
+            <td style="font-family:inherit;font-weight:500">${App.escHtml(s.name)}</td>
+            <td>${App.escHtml(s.email||'—')}</td>
+            <td>${subs.length}</td>
+            <td>${App.formatTime(s.createdAt)}</td>
+            <td><button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">Delete</button></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>`;
+    }
+  }
+  document.getElementById('addStudentBtn').addEventListener('click', ()=>{
+    document.getElementById('studentForm').classList.remove('hidden');
+    document.getElementById('sfSid').value='';document.getElementById('sfName').value='';
+    document.getElementById('sfEmail').value='';document.getElementById('sfPass').value='student123';
+  });
+  document.getElementById('sfCancel').addEventListener('click', ()=> document.getElementById('studentForm').classList.add('hidden'));
+  document.getElementById('sfSave').addEventListener('click', ()=>{
+    const sid = document.getElementById('sfSid').value.trim();
+    const name = document.getElementById('sfName').value.trim();
+    if(!sid||!name){ App.showToast('ID and Name required','error'); return; }
+    App.addStudent({studentId:sid,name,email:document.getElementById('sfEmail').value.trim(),password:btoa(document.getElementById('sfPass').value)});
+    document.getElementById('studentForm').classList.add('hidden');
+    renderStudents(); App.showToast('Student added','success');
+  });
+  window.deleteStudent = function(id){ if(confirm('Delete student?')){ App.removeStudent(id); renderStudents(); App.showToast('Deleted','success'); }};
+
+  document.getElementById('importStudentsBtn').addEventListener('click', ()=>{
+    document.getElementById('importStudentsForm').classList.toggle('hidden');
+  });
+  document.getElementById('isCancel').addEventListener('click', ()=> document.getElementById('importStudentsForm').classList.add('hidden'));
+  document.getElementById('isImport').addEventListener('click', ()=>{
+    const csv = document.getElementById('isCSV').value;
+    const result = AdminEngine.importStudentsCSV(csv);
+    if(!result.ok){ App.showToast(result.error,'error'); return; }
+    document.getElementById('importStudentsForm').classList.add('hidden');
+    renderStudents();
+    App.showToast(`Imported: ${result.added} new, ${result.skipped} skipped`,'success');
+  });
+
+  // ═══ REVIEW & GRADE ═══
+  let reviewSubId = null;
+
+  function renderReview(){
+    const subs = App.getSubmissions();
+    const quizzes = App.getQuizzes();
+    const filterQuiz = document.getElementById('rvFilterQuiz').value;
+    const filterStatus = document.getElementById('rvFilterStatus').value;
+
+    // Populate quiz filter
+    const sel = document.getElementById('rvFilterQuiz');
+    if(sel.options.length<=1){
+      quizzes.forEach(q=>{ const o = document.createElement('option'); o.value=q.id; o.textContent=q.title; sel.appendChild(o); });
+    }
+
+    let filtered = subs;
+    if(filterQuiz) filtered = filtered.filter(s=>s.quizId===filterQuiz);
+    if(filterStatus==='pending') filtered = filtered.filter(s=>!s.reviewed);
+    if(filterStatus==='reviewed') filtered = filtered.filter(s=>s.reviewed&&!s.published);
+    if(filterStatus==='published') filtered = filtered.filter(s=>s.published);
+
+    const el = document.getElementById('reviewList');
+    if(!filtered.length){
+      el.innerHTML = '<div class="empty-state"><div class="icon">📋</div><div class="title">No Submissions</div><div class="desc">Submissions will appear here.</div></div>';
+    } else {
+      el.innerHTML = filtered.reverse().map(s=>{
+        const quiz = App.getQuizById(s.quizId);
+        const pct = s.maxScore>0?Math.round((s.score/s.maxScore)*100):0;
+        let statusTag = '';
+        if(s.published) statusTag = '<span class="tag open">Published</span>';
+        else if(s.reviewed) statusTag = '<span class="tag cyan">Reviewed</span>';
+        else statusTag = '<span class="tag warn-tag">Pending</span>';
+
+        return `<div class="review-card">
+          <div class="flex-between">
+            <div>
+              <div class="student-name">${App.escHtml(s.studentName||s.studentId)}</div>
+              <div class="meta">
+                <span>📝 ${quiz?App.escHtml(quiz.title):'Quiz'}</span>
+                <span>⏱ ${App.formatDuration(s.timeSpent||0)}</span>
+                <span>📅 ${App.formatTime(s.submittedAt)}</span>
+              </div>
+            </div>
+            <div class="flex-row gap-1">
+              <span style="font-family:var(--mono);font-weight:700;font-size:1rem;color:${pct>=50?'var(--green)':'var(--red)'}">${s.score}/${s.maxScore}</span>
+              ${statusTag}
+              <button class="btn btn-primary btn-sm" onclick="openReview('${s.id}')">Review</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+  }
+  document.getElementById('rvFilterQuiz').addEventListener('change', renderReview);
+  document.getElementById('rvFilterStatus').addEventListener('change', renderReview);
+
+  window.openReview = function(subId){
+    reviewSubId = subId;
+    const sub = App.getSubmissions().find(s=>s.id===subId);
+    if(!sub) return;
+    const quiz = App.getQuizById(sub.quizId);
+    const questions = quiz ? quiz.questions : [];
+
+    document.getElementById('rvDetailTitle').textContent = 'Review: '+App.escHtml(sub.studentName||sub.studentId);
+    document.getElementById('rvDetailStats').innerHTML = `
+      <div class="stat-tile st-green"><div class="sval">${sub.correct||0}</div><div class="slbl">Correct</div></div>
+      <div class="stat-tile st-red"><div class="sval">${sub.incorrect||0}</div><div class="slbl">Incorrect</div></div>
+      <div class="stat-tile st-amber"><div class="sval">${sub.unanswered||0}</div><div class="slbl">Unanswered</div></div>
+      <div class="stat-tile st-blue"><div class="sval">${sub.score}/${sub.maxScore}</div><div class="slbl">Score</div></div>
+    `;
+
+    document.getElementById('rvDetailQuestions').innerHTML = questions.map((q,i)=>{
+      const d = (sub.details||[]).find(x=>x.qId===q.id)||{};
+      const studentAns = d.student;
+      return `<div class="review-q ${d.status||''}">
+        <div class="flex-between"><span class="q-num">Q${i+1} · ${q.points} pts</span><span class="tag ${d.status==='correct'?'open':d.status==='incorrect'?'locked':'warn-tag'}">${d.status||'—'}</span></div>
+        <div class="q-text">${App.escHtml(q.text)}</div>
+        <ul class="opts" style="pointer-events:none">
+          ${(q.options||[]).map((o,j)=>{
+            let cls = '';
+            if(j===q.answer) cls='correct';
+            else if(j===studentAns && studentAns!==q.answer) cls='incorrect';
+            return `<li class="${cls}">${String.fromCharCode(65+j)}. ${App.escHtml(o)}${j===q.answer?' ✓':''}${j===studentAns&&studentAns!==q.answer?' ✕':''}</li>`;
+          }).join('')}
+        </ul>
+      </div>`;
+    }).join('');
+
+    document.getElementById('rvComment').value = sub.adminComments || '';
+    document.getElementById('rvAdjustScore').value = sub.adminScore!==null&&sub.adminScore!==undefined ? sub.adminScore : '';
+    document.getElementById('reviewDetail').classList.remove('hidden');
+    document.getElementById('reviewDetail').scrollIntoView({behavior:'smooth'});
+  };
+  document.getElementById('rvDetailClose').addEventListener('click', ()=> document.getElementById('reviewDetail').classList.add('hidden'));
+
+  document.getElementById('rvSaveReview').addEventListener('click', ()=>{
+    if(!reviewSubId) return;
+    const comment = document.getElementById('rvComment').value.trim();
+    const adjScore = document.getElementById('rvAdjustScore').value;
+    const patch = {reviewed:true, adminComments:comment};
+    if(adjScore!=='') patch.adminScore = parseInt(adjScore);
+    App.updateSubmission(reviewSubId, patch);
+    App.showToast('Review saved','success');
+    App.log('ADMIN','submission_reviewed','Reviewed submission '+reviewSubId);
+    renderReview();
+  });
+  document.getElementById('rvPublish').addEventListener('click', ()=>{
+    if(!reviewSubId) return;
+    const comment = document.getElementById('rvComment').value.trim();
+    const adjScore = document.getElementById('rvAdjustScore').value;
+    const patch = {reviewed:true, published:true, adminComments:comment};
+    if(adjScore!=='') patch.adminScore = parseInt(adjScore);
+    App.updateSubmission(reviewSubId, patch);
+    document.getElementById('reviewDetail').classList.add('hidden');
+    App.showToast('Results published to student!','success');
+    App.log('ADMIN','results_published','Published results for '+reviewSubId);
+    renderReview();
+  });
+
+  // ═══ LOGS ═══
+  function renderLogs(){
+    const all = App.getLogs();
+    const typeF = document.getElementById('logFilter').value;
+    const searchF = document.getElementById('logSearch').value.toLowerCase();
+    let filtered = all.filter(l=>{
+      if(typeF && l.type!==typeF) return false;
+      if(searchF && !JSON.stringify(l).toLowerCase().includes(searchF)) return false;
+      return true;
+    }).reverse().slice(0,500);
+    document.getElementById('logCount').textContent = filtered.length+' / '+all.length;
+    const tbody = document.getElementById('logTableBody');
+    if(!filtered.length){ tbody.innerHTML='<tr><td colspan="5" class="empty-state">No entries</td></tr>'; return; }
+    tbody.innerHTML = filtered.map(l=>`<tr>
+      <td style="white-space:nowrap;color:var(--text-tertiary)">${App.formatTime(l.ts)}</td>
+      <td><span class="lb lb-${l.type}">${l.type}</span></td>
+      <td style="color:var(--text-tertiary)">${l.session?l.session.slice(0,8):'-'}</td>
+      <td>${App.escHtml(l.event)}</td>
+      <td style="color:var(--text-tertiary)">${App.escHtml(l.detail)}</td>
+    </tr>`).join('');
+  }
+  document.getElementById('logFilter').addEventListener('change', renderLogs);
+  document.getElementById('logSearch').addEventListener('input', renderLogs);
+  document.getElementById('clearLogsBtn').addEventListener('click', ()=>{
+    if(!confirm('Clear ALL logs?')) return;
+    App.clearLogs(); renderLogs(); App.showToast('Logs cleared','success');
+  });
+  document.getElementById('exportLogsBtn').addEventListener('click', ()=>{
+    const logs = App.getLogs();
+    App.exportCSV('seb_logs_'+new Date().toISOString().slice(0,10)+'.csv',
+      ['Timestamp','Type','Session','Event','Detail'],
+      logs.map(l=>[l.ts,l.type,l.session||'',l.event,l.detail])
+    );
+    App.showToast('Logs exported','success');
+  });
+
+  // ═══ SESSIONS ═══
+  function renderSessions(){
+    const sessions = App.getSessions().slice().reverse();
+    const el = document.getElementById('sessionList');
+    if(!sessions.length){ el.innerHTML='<div class="empty-state"><div class="icon">🔗</div><div class="title">No Sessions</div></div>'; return; }
+    el.innerHTML = sessions.map(s=>`<div class="session-row">
+      <div>
+        <div class="sid">${s.id}${s.id===App.SESSION_ID?' <span class="tag pub" style="font-size:.55rem">current</span>':''}</div>
+        <div class="smeta">Started: ${App.formatTime(s.startedAt)} · Last: ${App.formatTime(s.lastSeen)}</div>
+      </div>
+      <div class="flex-row gap-1">
+        <span class="tag ${s.sebDetected?'open':'locked'}">${s.sebDetected?'SEB ✓':'No SEB'}</span>
+        <span class="tag ${(s.flagCount||0)>0?'warn-tag':'pub'}">${s.flagCount||0} flags</span>
+      </div>
+    </div>`).join('');
+  }
+  document.getElementById('clearSessionsBtn').addEventListener('click', ()=>{
+    if(!confirm('Clear sessions?')) return;
+    App.clearSessions(); renderSessions(); App.showToast('Cleared','success');
+  });
+
+  // ═══ SEO ═══
+  document.getElementById('genSitemap').addEventListener('click', ()=>{
+    document.getElementById('sitemapOutput').value = AdminEngine.generateSitemap(document.getElementById('seoBaseUrl').value.trim());
+    App.showToast('Sitemap generated','success');
+  });
+  document.getElementById('genRobots').addEventListener('click', ()=>{
+    document.getElementById('robotsOutput').value = AdminEngine.generateRobots(document.getElementById('seoBaseUrl').value.trim());
+  });
+  document.getElementById('genSchema').addEventListener('click', ()=>{
+    document.getElementById('schemaOutput').value = AdminEngine.generateSchema(
+      document.getElementById('schemaCourse').value, document.getElementById('schemaQuiz').value
+    );
+  });
+  document.getElementById('downloadSitemap').addEventListener('click', ()=> downloadText('sitemap.xml', document.getElementById('sitemapOutput').value));
+  document.getElementById('downloadRobots').addEventListener('click', ()=> downloadText('robots.txt', document.getElementById('robotsOutput').value));
+  document.getElementById('downloadSchema').addEventListener('click', ()=> downloadText('schema.json', document.getElementById('schemaOutput').value));
+
+  // ═══ CONFIG ═══
+  function renderConfig(){
+    const c = App.getConfig();
+    document.getElementById('cfgUser').textContent = c.adminUser;
+    document.getElementById('cfgSEB').checked = c.sebEnforce;
+    document.getElementById('cfgFocus').checked = c.logFocus;
+    document.getElementById('cfgClip').checked = c.logClipboard;
+    document.getElementById('cfgRC').checked = c.logRightClick;
+    document.getElementById('cfgKeys').checked = c.logKeys;
+  }
+  document.getElementById('saveConfigBtn').addEventListener('click', ()=>{
+    App.saveConfig({
+      sebEnforce: document.getElementById('cfgSEB').checked,
+      logFocus: document.getElementById('cfgFocus').checked,
+      logClipboard: document.getElementById('cfgClip').checked,
+      logRightClick: document.getElementById('cfgRC').checked,
+      logKeys: document.getElementById('cfgKeys').checked,
+    });
+    App.showToast('Config saved','success');
+    App.log('ADMIN','config_saved','Configuration updated');
+  });
+  document.getElementById('changeUserBtn').addEventListener('click', ()=>{
+    const v = prompt('New admin username:');
+    if(v&&v.trim()){ App.saveConfig({adminUser:v.trim()}); renderConfig(); App.showToast('Username updated','success'); }
+  });
+  document.getElementById('changePassBtn').addEventListener('click', ()=>{
+    const v = prompt('New password (min 4 chars):');
+    if(v===null) return;
+    if(v.length<4){ App.showToast('Too short','error'); return; }
+    App.saveConfig({adminPassHash:btoa(v)}); App.showToast('Password updated','success');
+  });
+
+  // Data import/export
+  document.getElementById('exportAllBtn').addEventListener('click', ()=>{
+    App.exportJSON('seb_portal_backup_'+new Date().toISOString().slice(0,10)+'.json', AdminEngine.exportAllData());
+    App.showToast('Full backup exported','success');
+  });
+  document.getElementById('importAllBtn').addEventListener('click', ()=> document.getElementById('importAllFile').click());
+  document.getElementById('importAllFile').addEventListener('change', function(){
+    const file = this.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const data = JSON.parse(reader.result);
+        if(!confirm('Import data? This will merge with existing data.')) return;
+        const result = AdminEngine.importAllData(data);
+        if(result.ok) App.showToast('Imported '+result.count+' keys','success');
+        else App.showToast(result.error,'error');
+        renderOverview();
+      }catch(e){ App.showToast('Invalid JSON','error'); }
+    };
+    reader.readAsText(file);
+  });
+  document.getElementById('resetAllBtn').addEventListener('click', ()=>{
+    if(!confirm('⚠️ This will DELETE all data (courses, quizzes, students, logs, sessions). Are you sure?')) return;
+    if(!confirm('REALLY sure? Type "yes" mentally and click OK.')) return;
+    Object.values(App.K).forEach(k=> localStorage.removeItem(k));
+    App.showToast('All data cleared. Reloading…','warning');
+    setTimeout(()=> location.reload(), 1500);
+  });
+
+  // ═══ LOGOUT ═══
+  document.getElementById('logoutBtn').addEventListener('click', ()=>{
+    App.logoutAdmin();
+    window.location.href = 'login.html';
+  });
+
+  // ═══ HELPERS ═══
+  function downloadText(filename, text){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+    a.download = filename;
+    a.click();
+  }
+
+  // ═══ DEBUG ═══
+  document.getElementById('debugBar').addEventListener('click', ()=>{
+    App.toggleSEB(); App.initHeader('admin'); App.showToast('SEB toggled','info');
+  });
+
+  // ═══ INIT ═══
+  renderOverview();
+  renderConfig();
+})();
+</script>
+</body>
+</html>

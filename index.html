@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Dashboard — SEB Exam Portal</title>
+<meta name="description" content="Student dashboard for the SEB Exam Portal. View your courses, upcoming exams, and results."/>
+<link rel="stylesheet" href="css/styles.css"/>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"SEB Exam Portal","applicationCategory":"EducationalApplication","description":"Secure online examination portal with Safe Exam Browser integration"}
+</script>
+</head>
+<body>
+
+<div class="gradient-bg"></div>
+
+<!-- HEADER -->
+<header class="site-header">
+  <a href="index.html" class="logo">SEB<span class="accent">Portal</span> <span class="dot"></span></a>
+  <nav class="nav-links">
+    <a href="index.html" class="nav-link active" data-page="dashboard">Dashboard</a>
+    <a href="exam.html" class="nav-link" data-page="exam">Exams</a>
+    <a href="results.html" class="nav-link" data-page="results">Results</a>
+  </nav>
+  <div class="header-right">
+    <div class="pill neutral" id="sebPill"><span class="dot-indicator"></span> detecting…</div>
+    <button class="btn-icon" id="themeToggle" title="Toggle theme">☀️</button>
+    <div class="profile-trigger" id="profileTrigger" title="My Profile"></div>
+  </div>
+</header>
+
+<main class="page-container">
+
+<!-- PROFILE POPUP -->
+<div class="profile-overlay" id="profileOverlay"></div>
+<div class="profile-dropdown" id="profileDropdown">
+  <div class="pd-header">
+    <div class="pd-avatar" id="pdAvatar"></div>
+    <div class="pd-name" id="pdName"></div>
+    <div class="pd-sid" id="pdSid"></div>
+    <div class="pd-email" id="pdEmail"></div>
+    <div class="pd-joined" id="pdJoined"></div>
+  </div>
+  <div class="pd-body">
+    <div class="pd-section-title">Performance Overview</div>
+    <div class="pd-stats" id="pdStats"></div>
+    <div class="pd-section-title">Overall Score</div>
+    <div class="pd-perf-bar"><div class="fill" id="pdPerfFill"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:.8rem">
+      <span style="font-size:.62rem;color:var(--text-tertiary)">0%</span>
+      <span style="font-size:.72rem;font-weight:600;font-family:var(--mono)" id="pdPerfPct">0%</span>
+      <span style="font-size:.62rem;color:var(--text-tertiary)">100%</span>
+    </div>
+    <div class="pd-section-title">Recent Results</div>
+    <div class="pd-recent" id="pdRecent"></div>
+  </div>
+  <div class="pd-footer">
+    <button class="btn btn-ghost btn-sm" id="pdExportCSV">⬇ Export Analytics CSV</button>
+    <button class="btn btn-ghost btn-sm" id="pdExportJSON">⬇ Export JSON</button>
+    <button class="btn btn-danger btn-sm" id="pdLogout">Sign Out</button>
+  </div>
+</div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-title">Welcome back, <span id="heroName">Student</span></div>
+    <div class="hero-sub">Access your courses, take exams, and track your academic progress — all in one secure portal.</div>
+    <div class="hero-badge"><span class="dot-indicator" style="width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 2s infinite"></span> Portal Active</div>
+  </div>
+
+  <!-- SEB BANNERS -->
+  <div id="warnBanner" class="banner warn hidden">⚠️ <span>You are not using Safe Exam Browser. Restricted exams may be locked.</span></div>
+  <div id="okBanner" class="banner ok hidden">✓ <span>Safe Exam Browser verified. All exams are accessible.</span></div>
+
+  <!-- QUICK STATS -->
+  <div class="stat-grid mb-3" id="quickStats"></div>
+
+  <!-- COURSES LIST -->
+  <div class="page-header">
+    <h2 style="font-size:1.3rem;font-weight:700">Your Courses</h2>
+    <p class="text-muted">Select a course to view available exams</p>
+  </div>
+  <div class="grid-3 mb-3" id="coursesList"></div>
+
+  <!-- ACTIVE QUIZZES -->
+  <div class="page-header">
+    <h2 style="font-size:1.3rem;font-weight:700">Available Exams</h2>
+    <p class="text-muted">Active quizzes you can take right now</p>
+  </div>
+  <div id="quizList"></div>
+
+  <!-- RECENT RESULTS -->
+  <div class="page-header mt-2">
+    <h2 style="font-size:1.3rem;font-weight:700">Recent Results</h2>
+    <p class="text-muted">Your latest exam submissions</p>
+  </div>
+  <div id="recentResults"></div>
+
+</main>
+
+<!-- DEBUG BAR -->
+<div id="debugBar">🔧 toggle SEB (demo)</div>
+
+<div class="toast-container"></div>
+
+<script src="js/app.js"></script>
+<script src="js/quiz-engine.js"></script>
+<script>
+(function(){
+  'use strict';
+  App.initTheme();
+  App.seedDemoData();
+  const seb = App.detectSEB();
+
+  // Auth check
+  const student = App.getLoggedInStudent();
+  if(!student){ window.location.href='login.html'; return; }
+
+  App.initHeader('dashboard');
+  App.log('INFO','dashboard_loaded','Dashboard opened');
+  App.attachWatchers();
+
+  // Hero
+  document.getElementById('heroName').textContent = student.name.split(' ')[0];
+
+  // SEB banners
+  document.getElementById('warnBanner').classList.toggle('hidden', seb);
+  document.getElementById('okBanner').classList.toggle('hidden', !seb);
+  App.updateSession({sebDetected: seb});
+
+  // Quick stats
+  const courses = App.getCourses();
+  const quizzes = App.getQuizzes();
+  const submissions = App.getSubmissionsByStudent(student.id);
+  const activeQuizzes = quizzes.filter(q=>q.active);
+
+  document.getElementById('quickStats').innerHTML = `
+    <div class="stat-tile st-blue stagger-1"><div class="sval">${courses.length}</div><div class="slbl">Courses</div></div>
+    <div class="stat-tile st-violet stagger-2"><div class="sval">${activeQuizzes.length}</div><div class="slbl">Active Exams</div></div>
+    <div class="stat-tile st-green stagger-3"><div class="sval">${submissions.length}</div><div class="slbl">Submitted</div></div>
+    <div class="stat-tile st-cyan stagger-4"><div class="sval">${submissions.filter(s=>s.published).length}</div><div class="slbl">Results Ready</div></div>
+    <div class="stat-tile ${seb?'st-green':'st-red'} stagger-5"><div class="sval">${seb?'YES':'NO'}</div><div class="slbl">SEB Active</div></div>
+  `;
+
+  // Courses
+  const coursesEl = document.getElementById('coursesList');
+  if(!courses.length){
+    coursesEl.innerHTML = '<div class="empty-state"><div class="icon">📚</div><div class="title">No Courses</div><div class="desc">Ask your admin to create courses.</div></div>';
+  } else {
+    coursesEl.innerHTML = courses.map((c,i)=>{
+      const cQuizzes = App.getQuizzesByCourse(c.id);
+      const cActive = cQuizzes.filter(q=>q.active).length;
+      return `<div class="course-card stagger-${i+1}" onclick="selectCourse('${c.id}')">
+        <div class="course-code">${App.escHtml(c.code)}</div>
+        <div class="course-name">${App.escHtml(c.name)}</div>
+        <div class="course-meta">
+          <span>📖 ${cQuizzes.length} quizzes</span>
+          <span>✅ ${cActive} active</span>
+          <span>👤 ${App.escHtml(c.professor||'')}</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // All active quizzes
+  renderQuizList(activeQuizzes);
+
+  function renderQuizList(list){
+    const el = document.getElementById('quizList');
+    if(!list.length){
+      el.innerHTML = '<div class="empty-state"><div class="icon">📝</div><div class="title">No Active Exams</div><div class="desc">No exams are currently available.</div></div>';
+      return;
+    }
+    el.innerHTML = list.map(q=>{
+      const course = courses.find(c=>c.id===q.courseId);
+      const sub = App.getStudentQuizSubmission(student.id, q.id);
+      const statusTag = sub
+        ? (sub.published ? '<span class="tag open">Results Ready</span>' : '<span class="tag cyan">Submitted</span>')
+        : '<span class="tag warn-tag">Not Started</span>';
+      const canTake = !sub;
+      return `<div class="card no-hover" style="animation-delay:${Math.random()*0.2}s">
+        <div class="card-head">
+          <div class="card-title">${App.escHtml(q.title)}</div>
+          <div class="flex-row gap-1">${statusTag} ${q.sebRequired?'<span class="tag violet">SEB Required</span>':''}</div>
+        </div>
+        <div class="card-body">
+          <div class="info-grid">
+            <div class="tile"><div class="lbl">Course</div><div class="val">${course?App.escHtml(course.code):'-'}</div></div>
+            <div class="tile"><div class="lbl">Duration</div><div class="val">${App.formatDuration(q.duration||0)}</div></div>
+            <div class="tile"><div class="lbl">Questions</div><div class="val">${(q.questions||[]).length}</div></div>
+            <div class="tile"><div class="lbl">Total Marks</div><div class="val">${q.totalMarks||0}</div></div>
+          </div>
+          ${q.description?'<p class="prose">'+App.escHtml(q.description)+'</p>':''}
+        </div>
+        <div class="card-footer">
+          ${canTake
+            ? `<a href="exam.html?quiz=${q.id}" class="btn btn-primary btn-sm">Start Exam →</a>`
+            : (sub&&sub.published
+              ? `<a href="results.html?sub=${sub.id}" class="btn btn-success btn-sm">View Results</a>`
+              : '<span class="text-muted text-sm">Awaiting review…</span>')}
+          <span class="text-muted text-xs">Passing: ${q.passingMarks||0} pts</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Recent results
+  const resultsEl = document.getElementById('recentResults');
+  const publishedSubs = submissions.filter(s=>s.published).slice(-5).reverse();
+  if(!publishedSubs.length){
+    resultsEl.innerHTML = '<div class="empty-state"><div class="icon">📊</div><div class="title">No Results Yet</div><div class="desc">Your results will appear here after admin review.</div></div>';
+  } else {
+    resultsEl.innerHTML = publishedSubs.map(s=>{
+      const quiz = App.getQuizById(s.quizId);
+      const pct = s.maxScore>0?Math.round((s.score/s.maxScore)*100):0;
+      const pass = quiz && s.score >= (quiz.passingMarks||0);
+      return `<div class="card no-hover">
+        <div class="card-body flex-between">
+          <div>
+            <div style="font-weight:600;font-size:.9rem">${quiz?App.escHtml(quiz.title):'Quiz'}</div>
+            <div class="text-muted text-xs mt-1">Submitted ${App.formatTime(s.submittedAt)}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-family:var(--mono);font-size:1.2rem;font-weight:700;color:${pass?'var(--green)':'var(--red)'}">${s.score}/${s.maxScore} (${pct}%)</div>
+            <span class="tag ${pass?'open':'locked'}">${pass?'PASSED':'FAILED'}</span>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ===== PROFILE POPUP =====
+  function initProfilePopup(){
+    const fullStudent = App.getStudents().find(s=>s.id===student.id);
+    const initials = student.name.split(' ').map(w=>w[0]).join('').slice(0,2);
+    document.getElementById('profileTrigger').textContent = initials;
+    document.getElementById('pdAvatar').textContent = initials;
+    document.getElementById('pdName').textContent = student.name;
+    document.getElementById('pdSid').textContent = student.studentId;
+    document.getElementById('pdEmail').textContent = fullStudent&&fullStudent.email ? fullStudent.email : 'No email set';
+    document.getElementById('pdJoined').textContent = 'Joined '+App.formatTime(fullStudent?fullStudent.createdAt:'');
+
+    const a = App.getStudentAnalytics(student.id);
+    document.getElementById('pdStats').innerHTML = `
+      <div class="pd-stat"><div class="v" style="color:var(--accent)">${a.totalQuizzes}</div><div class="l">Exams Taken</div></div>
+      <div class="pd-stat"><div class="v" style="color:var(--green)">${a.passed}</div><div class="l">Passed</div></div>
+      <div class="pd-stat"><div class="v" style="color:var(--red)">${a.failed}</div><div class="l">Failed</div></div>
+      <div class="pd-stat"><div class="v" style="color:var(--accent)">${a.avgPct}%</div><div class="l">Avg Score</div></div>
+      <div class="pd-stat"><div class="v" style="color:var(--green)">${a.passRate}%</div><div class="l">Pass Rate</div></div>
+      <div class="pd-stat"><div class="v" style="color:var(--violet)">${App.formatDuration(a.totalTime)}</div><div class="l">Total Time</div></div>
+    `;
+
+    const perfColor = a.avgPct>=70?'var(--green)':a.avgPct>=50?'var(--amber)':'var(--red)';
+    document.getElementById('pdPerfFill').style.width = a.avgPct+'%';
+    document.getElementById('pdPerfFill').style.background = `linear-gradient(90deg,${perfColor},var(--accent))`;
+    document.getElementById('pdPerfPct').textContent = a.avgPct+'%';
+    document.getElementById('pdPerfPct').style.color = perfColor;
+
+    // Recent
+    const recent = a.details.slice(-5).reverse();
+    document.getElementById('pdRecent').innerHTML = recent.length
+      ? recent.map(d=>`<div class="pd-recent-item"><span class="name">${App.escHtml(d.quizTitle)}</span><span class="score" style="color:${d.status==='Passed'?'var(--green)':d.status==='Failed'?'var(--red)':'var(--text-tertiary)'}">${d.score}/${d.maxScore} (${d.percentage}%)</span></div>`).join('')
+      : '<div style="font-size:.72rem;color:var(--text-tertiary);text-align:center;padding:.5rem">No results yet</div>';
+
+    // Toggle
+    const trigger = document.getElementById('profileTrigger');
+    const dropdown = document.getElementById('profileDropdown');
+    const overlay = document.getElementById('profileOverlay');
+    trigger.addEventListener('click', ()=>{
+      dropdown.classList.toggle('open');
+      overlay.classList.toggle('open');
+    });
+    overlay.addEventListener('click', ()=>{
+      dropdown.classList.remove('open');
+      overlay.classList.remove('open');
+    });
+
+    // Export CSV
+    document.getElementById('pdExportCSV').addEventListener('click', ()=>{
+      const a2 = App.getStudentAnalytics(student.id);
+      App.exportCSV('my_analytics_'+student.studentId+'.csv',
+        ['Quiz','Course','Score','Max','Percentage','Time (s)','Correct','Incorrect','Unanswered','Status','Date','Comments'],
+        a2.details.map(d=>[d.quizTitle,d.courseCode,d.score,d.maxScore,d.percentage+'%',d.timeSpent,d.correct,d.incorrect,d.unanswered,d.status,d.submittedAt,d.adminComments])
+      );
+      App.showToast('Analytics CSV exported!','success');
+    });
+
+    // Export JSON
+    document.getElementById('pdExportJSON').addEventListener('click', ()=>{
+      const a2 = App.getStudentAnalytics(student.id);
+      App.exportJSON('my_analytics_'+student.studentId+'.json', a2);
+      App.showToast('Analytics JSON exported!','success');
+    });
+
+    // Logout
+    document.getElementById('pdLogout').addEventListener('click', ()=>{
+      App.logoutStudent();
+      window.location.href='login.html';
+    });
+  }
+  initProfilePopup();
+
+  // Course filter
+  window.selectCourse = function(courseId){
+    const filtered = activeQuizzes.filter(q=>q.courseId===courseId);
+    renderQuizList(filtered.length ? filtered : activeQuizzes);
+    if(filtered.length) App.showToast('Showing exams for '+courses.find(c=>c.id===courseId).code, 'info');
+  };
+
+  // Debug toggle
+  document.getElementById('debugBar').addEventListener('click', ()=>{
+    const newSeb = App.toggleSEB();
+    document.getElementById('warnBanner').classList.toggle('hidden', newSeb);
+    document.getElementById('okBanner').classList.toggle('hidden', !newSeb);
+    App.initHeader('dashboard');
+    App.showToast('SEB toggled to '+(newSeb?'ON':'OFF'),'info');
+  });
+
+  // Heartbeat
+  setInterval(()=>{
+    App.log('INFO','heartbeat','Dashboard alive · SEB='+App.isSEB());
+    App.updateSession({});
+  }, 90000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Login — SEB Exam Portal</title>
+<meta name="description" content="Sign in to the SEB Exam Portal to access your courses and exams."/>
+<link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body>
+
+<div class="gradient-bg"></div>
+
+<div class="login-wrapper">
+  <div class="login-card">
+    <div style="text-align:center;margin-bottom:.5rem">
+      <span class="logo" style="font-size:1.3rem">SEB<span class="accent">Portal</span> <span class="dot"></span></span>
+    </div>
+    <div class="login-title" id="loginTitle">Welcome Back</div>
+    <div class="login-sub" id="loginSub">Sign in to access your exams and courses</div>
+
+    <!-- Tab Toggle -->
+    <div class="tabs" style="justify-content:center;border-bottom:none;margin-bottom:1.2rem;gap:4px">
+      <button class="tab-btn active" data-tab="student" id="tabStudent" style="flex:1">Sign In</button>
+      <button class="tab-btn" data-tab="signup" id="tabSignup" style="flex:1">Sign Up</button>
+      <button class="tab-btn" data-tab="admin" id="tabAdmin" style="flex:1">Admin</button>
+    </div>
+
+    <!-- Student Login -->
+    <div class="tab-panel active" id="panel-student">
+      <div class="form-group">
+        <label class="form-label">Student ID</label>
+        <input type="text" class="form-input" id="stuIdInput" placeholder="e.g. STU001" autocomplete="off"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" class="form-input" id="stuPassInput" placeholder="••••••••"/>
+      </div>
+      <div id="stuError" class="banner error hidden" style="margin-bottom:.8rem">
+        <span>⚠</span><span id="stuErrorMsg">Invalid credentials</span>
+      </div>
+      <button class="btn btn-primary btn-lg" style="width:100%" id="stuLoginBtn">Sign In</button>
+      <p style="text-align:center;margin-top:1rem" class="text-muted text-xs">
+        Default demo: <span class="text-mono">STU001</span> / <span class="text-mono">student123</span>
+      </p>
+      <p style="text-align:center;margin-top:.6rem" class="text-muted text-sm">
+        Don't have an account? <a href="#" id="goToSignup" style="color:var(--accent);font-weight:600">Sign Up →</a>
+      </p>
+    </div>
+
+    <!-- Student Signup -->
+    <div class="tab-panel" id="panel-signup">
+      <div class="form-group">
+        <label class="form-label">Your Student ID</label>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="text" class="form-input" id="regIdDisplay" readonly style="font-family:var(--mono);font-weight:600;color:var(--accent);background:var(--bg-tertiary);flex:1"/>
+          <span class="tag pub" style="font-size:.6rem;white-space:nowrap">Auto-assigned</span>
+        </div>
+        <div class="form-hint">This ID is auto-generated — save it for login</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" class="form-input" id="regNameInput" placeholder="Muhammad Ahmed"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email <span style="color:var(--text-tertiary)">(optional)</span></label>
+        <input type="email" class="form-input" id="regEmailInput" placeholder="ahmed@email.com"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" class="form-input" id="regPassInput" placeholder="Min 4 characters"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm Password</label>
+        <input type="password" class="form-input" id="regPass2Input" placeholder="Re-enter password"/>
+      </div>
+      <div id="regError" class="banner error hidden" style="margin-bottom:.8rem">
+        <span>⚠</span><span id="regErrorMsg">Error</span>
+      </div>
+      <div id="regSuccess" class="banner ok hidden" style="margin-bottom:.8rem">
+        <span>✓</span><span id="regSuccessMsg">Account created!</span>
+      </div>
+      <button class="btn btn-primary btn-lg" style="width:100%" id="regSubmitBtn">Create Account</button>
+      <p style="text-align:center;margin-top:.8rem" class="text-muted text-sm">
+        Already have an account? <a href="#" id="goToLogin" style="color:var(--accent);font-weight:600">Sign In →</a>
+      </p>
+    </div>
+
+    <!-- Admin Login -->
+    <div class="tab-panel" id="panel-admin">
+      <div class="form-group">
+        <label class="form-label">Admin Username</label>
+        <input type="text" class="form-input" id="admUserInput" placeholder="admin" autocomplete="off"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" class="form-input" id="admPassInput" placeholder="••••••••"/>
+      </div>
+      <div id="admError" class="banner error hidden" style="margin-bottom:.8rem">
+        <span>⚠</span><span id="admErrorMsg">Invalid credentials</span>
+      </div>
+      <button class="btn btn-primary btn-lg" style="width:100%" id="admLoginBtn">Sign In to Admin</button>
+      <p style="text-align:center;margin-top:1rem" class="text-muted text-xs">
+        Default: <span class="text-mono">admin</span> / <span class="text-mono">admin123</span>
+      </p>
+    </div>
+
+    <div class="divider"></div>
+    <div style="text-align:center">
+      <div class="pill neutral" id="sebPillLogin" style="font-size:.66rem">
+        <span class="dot-indicator"></span> detecting browser…
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+(function(){
+  App.initTheme();
+  App.seedDemoData();
+
+  // SEB
+  const seb = App.detectSEB();
+  const pill = document.getElementById('sebPillLogin');
+  pill.innerHTML = seb
+    ? '<span class="dot-indicator"></span> SEB Verified'
+    : '<span class="dot-indicator"></span> Standard Browser';
+  pill.className = 'pill '+(seb?'safe':'unsafe');
+
+  // Already logged in? Redirect
+  if(App.getLoggedInStudent()){ window.location.href='index.html'; return; }
+  if(App.getLoggedInAdmin()){ window.location.href='admin.html'; return; }
+
+  // Tab switching
+  function switchTab(tabName){
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    const btn = document.querySelector('.tab-btn[data-tab="'+tabName+'"]');
+    if(btn) btn.classList.add('active');
+    document.getElementById('panel-'+tabName).classList.add('active');
+    // Update header text
+    const titles = {student:'Welcome Back', signup:'Create Account', admin:'Admin Access'};
+    const subs = {student:'Sign in to access your exams and courses', signup:'Register a new student account to get started', admin:'Sign in to manage the exam portal'};
+    document.getElementById('loginTitle').textContent = titles[tabName] || 'Welcome';
+    document.getElementById('loginSub').textContent = subs[tabName] || '';
+  }
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=> switchTab(btn.dataset.tab));
+  });
+  // Quick-switch links
+  document.getElementById('goToSignup').addEventListener('click', e=>{ e.preventDefault(); switchTab('signup'); });
+  document.getElementById('goToLogin').addEventListener('click', e=>{ e.preventDefault(); switchTab('student'); });
+
+  // Refresh auto-generated student ID whenever signup tab opens
+  function refreshAutoId(){
+    const el = document.getElementById('regIdDisplay');
+    if(el) el.value = App.generateStudentId();
+  }
+  refreshAutoId();
+
+  // Student login
+  document.getElementById('stuLoginBtn').addEventListener('click', ()=>{
+    const sid = document.getElementById('stuIdInput').value.trim();
+    const pass = document.getElementById('stuPassInput').value;
+    if(!sid||!pass){
+      showError('stuError','stuErrorMsg','Please enter both Student ID and password');
+      return;
+    }
+    const res = App.loginStudent(sid, pass);
+    if(res.ok){
+      window.location.href='index.html';
+    } else {
+      showError('stuError','stuErrorMsg', res.error);
+    }
+  });
+
+  // Admin login
+  document.getElementById('admLoginBtn').addEventListener('click', ()=>{
+    const user = document.getElementById('admUserInput').value.trim();
+    const pass = document.getElementById('admPassInput').value;
+    if(!user||!pass){
+      showError('admError','admErrorMsg','Please enter both username and password');
+      return;
+    }
+    const res = App.loginAdmin(user, pass);
+    if(res.ok){
+      window.location.href='admin.html';
+    } else {
+      showError('admError','admErrorMsg', res.error);
+    }
+  });
+
+  // Student signup
+  document.getElementById('regSubmitBtn').addEventListener('click', ()=>{
+    const sid = document.getElementById('regIdDisplay').value.trim();
+    const name = document.getElementById('regNameInput').value.trim();
+    const email = document.getElementById('regEmailInput').value.trim();
+    const pass = document.getElementById('regPassInput').value;
+    const pass2 = document.getElementById('regPass2Input').value;
+
+    // Validation
+    if(!name){ showError('regError','regErrorMsg','Full Name is required'); return; }
+    if(!pass || pass.length<4){ showError('regError','regErrorMsg','Password must be at least 4 characters'); return; }
+    if(pass!==pass2){ showError('regError','regErrorMsg','Passwords do not match'); return; }
+
+    // Create account with auto-generated ID
+    App.addStudent({studentId:sid, name:name, email:email, password:btoa(pass)});
+    App.log('INFO','student_signup','New student registered: '+name+' ('+sid+')');
+
+    // Show success with the ID prominently
+    document.getElementById('regError').classList.add('hidden');
+    document.getElementById('regSuccessMsg').innerHTML = 'Account created! Your ID is <strong style="color:var(--accent);font-family:var(--mono)">'+App.escHtml(sid)+'</strong> — Signing you in…';
+    document.getElementById('regSuccess').classList.remove('hidden');
+
+    // Auto-login after 1.5s
+    setTimeout(()=>{
+      const res = App.loginStudent(sid, pass);
+      if(res.ok) window.location.href='index.html';
+    }, 1500);
+  });
+
+  // Enter key
+  ['stuPassInput','stuIdInput'].forEach(id=>{
+    document.getElementById(id).addEventListener('keydown', e=>{
+      if(e.key==='Enter') document.getElementById('stuLoginBtn').click();
+    });
+  });
+  ['admPassInput','admUserInput'].forEach(id=>{
+    document.getElementById(id).addEventListener('keydown', e=>{
+      if(e.key==='Enter') document.getElementById('admLoginBtn').click();
+    });
+  });
+  ['regNameInput','regEmailInput','regPassInput','regPass2Input'].forEach(id=>{
+    document.getElementById(id).addEventListener('keydown', e=>{
+      if(e.key==='Enter') document.getElementById('regSubmitBtn').click();
+    });
+  });
+
+  function showError(bannerId, msgId, msg){
+    document.getElementById(msgId).textContent = msg;
+    document.getElementById(bannerId).classList.remove('hidden');
+    setTimeout(()=> document.getElementById(bannerId).classList.add('hidden'), 4000);
+  }
+})();
+</script>
+</body>
+</html>

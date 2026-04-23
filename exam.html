@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Exam — SEB Exam Portal</title>
+<meta name="description" content="Take your exam securely through the SEB Exam Portal."/>
+<link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body>
+
+<div class="gradient-bg"></div>
+
+<header class="site-header">
+  <a href="index.html" class="logo">SEB<span class="accent">Portal</span> <span class="dot"></span></a>
+  <nav class="nav-links">
+    <a href="index.html" class="nav-link" data-page="dashboard">Dashboard</a>
+    <a href="exam.html" class="nav-link active" data-page="exam">Exams</a>
+    <a href="results.html" class="nav-link" data-page="results">Results</a>
+  </nav>
+  <div class="header-right">
+    <div class="pill neutral" id="sebPill"><span class="dot-indicator"></span> detecting…</div>
+    <button class="btn-icon" id="themeToggle" title="Toggle theme">☀️</button>
+    <span class="text-muted text-sm" id="userInfo"></span>
+  </div>
+</header>
+
+<main class="page-container">
+
+  <!-- NO QUIZ SELECTED -->
+  <div id="noQuiz">
+    <div class="page-header">
+      <h1 class="page-title">Select an Exam</h1>
+      <p class="page-subtitle">Choose an active exam from your courses below</p>
+    </div>
+    <div id="allQuizList"></div>
+  </div>
+
+  <!-- SEB LOCK -->
+  <div id="sebLock" class="hidden">
+    <div class="card no-hover">
+      <div class="card-body">
+        <div class="lock-wall">
+          <div class="lock-circle lc-red">🔒</div>
+          <div class="lock-title">Safe Exam Browser Required</div>
+          <div class="lock-sub">This exam requires Safe Exam Browser. Please open this portal through SEB to access the exam.</div>
+          <div class="seb-badge">■ Safe Exam Browser only</div>
+          <a href="index.html" class="btn btn-ghost btn-sm mt-2">← Back to Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXAM INTERFACE -->
+  <div id="examInterface" class="hidden">
+
+    <!-- Top bar with timer and progress -->
+    <div class="exam-topbar">
+      <div>
+        <div style="font-weight:700;font-size:1.05rem" id="examTitle">Exam</div>
+        <div class="text-muted text-xs" id="examMeta"></div>
+      </div>
+      <div class="flex-row gap-2">
+        <div class="timer" id="timerDisplay">00:00</div>
+        <span class="tag warn-tag" id="progressTag">0 / 0</span>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress-bar mb-2">
+      <div class="progress-fill" id="progressBar" style="width:0%"></div>
+    </div>
+
+    <div class="exam-container">
+      <!-- Questions area -->
+      <div id="questionsArea"></div>
+
+      <!-- Sidebar -->
+      <div class="exam-sidebar">
+        <div class="card no-hover">
+          <div class="card-head"><div class="card-title">📋 Navigation</div></div>
+          <div class="card-body">
+            <div class="q-nav" id="qNav"></div>
+            <div class="divider"></div>
+            <div class="flex-row" style="justify-content:space-between;margin-bottom:.5rem">
+              <span class="text-xs text-muted">Answered</span>
+              <span class="text-xs text-mono" id="answeredCount">0</span>
+            </div>
+            <div class="flex-row" style="justify-content:space-between;margin-bottom:.5rem">
+              <span class="text-xs text-muted">Flagged</span>
+              <span class="text-xs text-mono" id="flaggedCount">0</span>
+            </div>
+            <div class="flex-row" style="justify-content:space-between;margin-bottom:1rem">
+              <span class="text-xs text-muted">Remaining</span>
+              <span class="text-xs text-mono" id="remainingCount">0</span>
+            </div>
+            <button class="btn btn-success btn-sm" style="width:100%" id="submitBtn">Submit Exam</button>
+          </div>
+        </div>
+
+        <!-- Formula Sheet (if SEB) -->
+        <div class="card no-hover mt-2" id="formulaCard">
+          <div class="card-head"><div class="card-title">🔢 Formula Sheet</div></div>
+          <div class="card-body" style="padding:.8rem;max-height:300px;overflow-y:auto">
+            <div class="fcard" style="font-size:.7rem;line-height:1.8;padding:.8rem">
+              <div class="fh">Time Complexity</div>
+              <div class="fl">Array access → O(1)</div>
+              <div class="fl">Linked list search → O(n)</div>
+              <div class="fl">BST search (avg) → O(log n)</div>
+              <div class="fl">Heap insert → O(log n)</div>
+              <div class="fl">Hash lookup (avg) → O(1)</div>
+              <div class="fh">Sorting</div>
+              <div class="fl">Bubble/Insertion → O(n²)</div>
+              <div class="fl">Merge sort → O(n log n)</div>
+              <div class="fl">Quick sort → O(n log n) avg</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- SUBMIT CONFIRM MODAL -->
+<div class="modal-backdrop" id="submitModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-head">
+      <h2>Submit Exam?</h2>
+      <button class="modal-close" id="submitModalClose">✕</button>
+    </div>
+    <div class="modal-body" style="text-align:center;padding:2rem">
+      <div style="font-size:2.5rem;margin-bottom:.5rem">📝</div>
+      <div style="font-weight:600;margin-bottom:.5rem">Are you sure you want to submit?</div>
+      <p class="text-muted" id="submitSummary">You have answered 0 out of 0 questions.</p>
+      <p class="text-muted text-xs mt-1" id="submitWarning" style="color:var(--amber)"></p>
+      <div class="flex-row mt-2" style="justify-content:center;gap:12px">
+        <button class="btn btn-ghost" id="submitCancel">Go Back</button>
+        <button class="btn btn-success" id="submitConfirm">Submit Exam</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="debugBar">🔧 toggle SEB (demo)</div>
+<div class="toast-container"></div>
+
+<script src="js/app.js"></script>
+<script src="js/quiz-engine.js"></script>
+<script>
+(function(){
+  'use strict';
+  App.initTheme();
+  App.seedDemoData();
+  const seb = App.detectSEB();
+  App.initHeader('exam');
+  App.attachWatchers();
+
+  const student = App.getLoggedInStudent();
+  if(!student){ window.location.href='login.html'; return; }
+
+  // Get quiz from URL
+  const params = new URLSearchParams(window.location.search);
+  const quizId = params.get('quiz');
+
+  if(!quizId){
+    showQuizList();
+    return;
+  }
+
+  const quiz = App.getQuizById(quizId);
+  if(!quiz){
+    App.showToast('Quiz not found','error');
+    showQuizList();
+    return;
+  }
+
+  // Check if already submitted
+  const existingSub = App.getStudentQuizSubmission(student.id, quizId);
+  if(existingSub){
+    App.showToast('Already submitted — viewing results','info');
+    window.location.href = 'results.html?sub='+existingSub.id;
+    return;
+  }
+
+  // SEB check
+  if(quiz.sebRequired && !seb && App.getConfig().sebEnforce){
+    document.getElementById('noQuiz').classList.add('hidden');
+    document.getElementById('sebLock').classList.remove('hidden');
+    return;
+  }
+
+  // Start exam
+  document.getElementById('noQuiz').classList.add('hidden');
+  document.getElementById('examInterface').classList.remove('hidden');
+  initExam(quiz);
+
+  function showQuizList(){
+    const allQuizzes = App.getQuizzes().filter(q=>q.active);
+    const courses = App.getCourses();
+    const el = document.getElementById('allQuizList');
+    if(!allQuizzes.length){
+      el.innerHTML = '<div class="empty-state"><div class="icon">📝</div><div class="title">No Active Exams</div><div class="desc">Check back later.</div></div>';
+      return;
+    }
+    el.innerHTML = allQuizzes.map(q=>{
+      const course = courses.find(c=>c.id===q.courseId);
+      const sub = App.getStudentQuizSubmission(student.id, q.id);
+      return `<div class="card no-hover">
+        <div class="card-head">
+          <div class="card-title">${App.escHtml(q.title)}</div>
+          <div class="flex-row gap-1">
+            ${sub?'<span class="tag cyan">Submitted</span>':'<span class="tag warn-tag">Available</span>'}
+            ${q.sebRequired?'<span class="tag violet">SEB</span>':''}
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="info-grid">
+            <div class="tile"><div class="lbl">Course</div><div class="val">${course?App.escHtml(course.code):'-'}</div></div>
+            <div class="tile"><div class="lbl">Duration</div><div class="val">${App.formatDuration(q.duration||0)}</div></div>
+            <div class="tile"><div class="lbl">Questions</div><div class="val">${(q.questions||[]).length}</div></div>
+            <div class="tile"><div class="lbl">Marks</div><div class="val">${q.totalMarks||0}</div></div>
+          </div>
+        </div>
+        <div class="card-footer">
+          ${sub
+            ? '<a href="results.html?sub='+sub.id+'" class="btn btn-ghost btn-sm">View Results</a>'
+            : '<a href="exam.html?quiz='+q.id+'" class="btn btn-primary btn-sm">Start Exam →</a>'}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function initExam(quiz){
+    const questions = quiz.questions || [];
+    const answers = {};
+    const flags = new Set();
+    let currentQ = 0;
+    const startTime = Date.now();
+
+    // Exam info
+    document.getElementById('examTitle').textContent = quiz.title;
+    const course = App.getCourses().find(c=>c.id===quiz.courseId);
+    document.getElementById('examMeta').textContent = (course?course.code+' · ':'')+questions.length+' questions · '+quiz.totalMarks+' marks';
+
+    App.log('INFO','exam_started','Quiz: '+quiz.title+' ('+questions.length+' questions)');
+
+    // Timer
+    const duration = quiz.duration || 3600;
+    const timer = QuizEngine.createTimer(duration, onTick, onTimeUp);
+    timer.start();
+
+    function onTick(remaining, total){
+      const display = document.getElementById('timerDisplay');
+      display.textContent = timer.format();
+      const pct = remaining/total;
+      if(pct < 0.1){
+        display.className = 'timer danger';
+      } else if(pct < 0.25){
+        display.className = 'timer warning';
+      } else {
+        display.className = 'timer';
+      }
+    }
+
+    function onTimeUp(){
+      App.showToast('Time is up! Auto-submitting…','warning');
+      App.log('WARN','time_up','Exam auto-submitted due to time expiry');
+      submitExam();
+    }
+
+    // Navigation dots
+    function renderNav(){
+      const nav = document.getElementById('qNav');
+      nav.innerHTML = questions.map((q,i)=>{
+        let cls = 'q-nav-dot';
+        if(i===currentQ) cls += ' active';
+        else if(answers[q.id]!==undefined) cls += ' answered';
+        if(flags.has(q.id)) cls += ' flagged';
+        return `<div class="${cls}" data-idx="${i}">${i+1}</div>`;
+      }).join('');
+      nav.querySelectorAll('.q-nav-dot').forEach(dot=>{
+        dot.addEventListener('click', ()=>{ goTo(parseInt(dot.dataset.idx)); });
+      });
+    }
+
+    // Render current question
+    function renderQuestion(){
+      const q = questions[currentQ];
+      const sel = answers[q.id];
+      const isFlagged = flags.has(q.id);
+
+      document.getElementById('questionsArea').innerHTML = `
+        <div class="q-block ${sel!==undefined?'answered':''} ${isFlagged?'flagged':''}">
+          <div class="flex-between mb-1">
+            <div class="q-num">Q${currentQ+1} of ${questions.length} · ${q.points||1} pts${q.category?' · '+App.escHtml(q.category):''}</div>
+            <button class="btn btn-ghost btn-sm" id="flagBtn">${isFlagged?'🚩 Unflag':'🏳️ Flag for Review'}</button>
+          </div>
+          <div class="q-text">${App.escHtml(q.text)}</div>
+          <ul class="opts" id="optsUl">
+            ${(q.options||[]).map((o,j)=>`
+              <li data-idx="${j}" class="${sel===j?'selected':''}">${String.fromCharCode(65+j)}.&nbsp; ${App.escHtml(o)}</li>
+            `).join('')}
+          </ul>
+        </div>
+        <div class="flex-between mt-2">
+          <button class="btn btn-ghost btn-sm" id="prevBtn" ${currentQ===0?'disabled':''}>← Previous</button>
+          <button class="btn btn-primary btn-sm" id="nextBtn">${currentQ===questions.length-1?'Review & Submit':'Next →'}</button>
+        </div>
+      `;
+
+      // Option click
+      document.getElementById('optsUl').querySelectorAll('li').forEach(li=>{
+        li.addEventListener('click', ()=>{
+          const idx = parseInt(li.dataset.idx);
+          answers[q.id] = idx;
+          App.log('INFO','answer_saved','Q'+(currentQ+1)+' → option '+String.fromCharCode(65+idx));
+          renderQuestion();
+          renderNav();
+          updateCounts();
+        });
+      });
+
+      // Flag
+      document.getElementById('flagBtn').addEventListener('click', ()=>{
+        if(flags.has(q.id)) flags.delete(q.id); else flags.add(q.id);
+        renderQuestion();
+        renderNav();
+        updateCounts();
+      });
+
+      // Nav buttons
+      document.getElementById('prevBtn').addEventListener('click', ()=> goTo(currentQ-1));
+      document.getElementById('nextBtn').addEventListener('click', ()=>{
+        if(currentQ===questions.length-1) document.getElementById('submitBtn').click();
+        else goTo(currentQ+1);
+      });
+    }
+
+    function goTo(idx){
+      if(idx<0||idx>=questions.length) return;
+      currentQ = idx;
+      renderQuestion();
+      renderNav();
+    }
+
+    function updateCounts(){
+      const answered = Object.keys(answers).length;
+      const flagged = flags.size;
+      const remaining = questions.length - answered;
+      document.getElementById('answeredCount').textContent = answered;
+      document.getElementById('flaggedCount').textContent = flagged;
+      document.getElementById('remainingCount').textContent = remaining;
+      document.getElementById('progressTag').textContent = answered+' / '+questions.length;
+      document.getElementById('progressBar').style.width = (answered/questions.length*100)+'%';
+      if(answered===questions.length) document.getElementById('progressBar').classList.add('success');
+    }
+
+    // Submit
+    document.getElementById('submitBtn').addEventListener('click', ()=>{
+      const answered = Object.keys(answers).length;
+      const unanswered = questions.length - answered;
+      document.getElementById('submitSummary').textContent = `You have answered ${answered} out of ${questions.length} questions.`;
+      document.getElementById('submitWarning').textContent = unanswered>0 ? `⚠ ${unanswered} question(s) are unanswered!` : '';
+      document.getElementById('submitModal').classList.add('open');
+    });
+    document.getElementById('submitCancel').addEventListener('click', ()=> document.getElementById('submitModal').classList.remove('open'));
+    document.getElementById('submitModalClose').addEventListener('click', ()=> document.getElementById('submitModal').classList.remove('open'));
+    document.getElementById('submitConfirm').addEventListener('click', submitExam);
+
+    function submitExam(){
+      timer.stop();
+      document.getElementById('submitModal').classList.remove('open');
+
+      const timeSpent = Math.round((Date.now()-startTime)/1000);
+      const result = QuizEngine.scoreQuiz(questions, answers);
+
+      const sub = App.addSubmission({
+        studentId: student.id,
+        studentName: student.name,
+        quizId: quiz.id,
+        quizTitle: quiz.title,
+        courseId: quiz.courseId,
+        answers: answers,
+        score: result.score,
+        maxScore: result.maxScore,
+        percentage: result.percentage,
+        correct: result.correct,
+        incorrect: result.incorrect,
+        unanswered: result.unanswered,
+        details: result.details,
+        timeSpent: timeSpent,
+        startedAt: new Date(startTime).toISOString(),
+      });
+
+      App.showToast('Exam submitted! Score: '+result.score+'/'+result.maxScore,'success');
+      App.log('INFO','exam_submitted','Score: '+result.score+'/'+result.maxScore+' ('+result.percentage+'%) in '+App.formatDuration(timeSpent));
+
+      setTimeout(()=>{
+        window.location.href = 'results.html?sub='+sub.id;
+      }, 1500);
+    }
+
+    // Init
+    renderQuestion();
+    renderNav();
+    updateCounts();
+  }
+
+  // Debug toggle
+  document.getElementById('debugBar').addEventListener('click', ()=>{
+    const newSeb = App.toggleSEB();
+    App.initHeader('exam');
+    App.showToast('SEB toggled to '+(newSeb?'ON':'OFF'),'info');
+  });
+})();
+</script>
+</body>
+</html>

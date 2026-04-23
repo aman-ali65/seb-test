@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Results — SEB Exam Portal</title>
+<meta name="description" content="View your exam results, scores, and detailed answer review."/>
+<link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body>
+
+<div class="gradient-bg"></div>
+
+<header class="site-header">
+  <a href="index.html" class="logo">SEB<span class="accent">Portal</span> <span class="dot"></span></a>
+  <nav class="nav-links">
+    <a href="index.html" class="nav-link" data-page="dashboard">Dashboard</a>
+    <a href="exam.html" class="nav-link" data-page="exam">Exams</a>
+    <a href="results.html" class="nav-link active" data-page="results">Results</a>
+  </nav>
+  <div class="header-right">
+    <div class="pill neutral" id="sebPill"><span class="dot-indicator"></span> detecting…</div>
+    <button class="btn-icon" id="themeToggle" title="Toggle theme">☀️</button>
+    <span class="text-muted text-sm" id="userInfo"></span>
+    <button class="btn btn-ghost btn-sm" id="logoutBtn">Sign Out</button>
+  </div>
+</header>
+
+<main class="page-container">
+
+  <!-- ALL RESULTS LIST (no specific submission) -->
+  <div id="allResults">
+    <div class="page-header">
+      <h1 class="page-title">Your Results</h1>
+      <p class="page-subtitle">View all your exam submissions and scores</p>
+    </div>
+    <div id="resultsList"></div>
+  </div>
+
+  <!-- SINGLE RESULT VIEW -->
+  <div id="singleResult" class="hidden">
+    <a href="results.html" class="btn btn-ghost btn-sm mb-2">← All Results</a>
+
+    <!-- Score Hero -->
+    <div class="card no-hover">
+      <div class="card-body result-hero">
+        <div id="scoreCircle" style="margin:0 auto 1rem"></div>
+        <div class="result-grade" id="scoreText" style="color:var(--accent)">0%</div>
+        <div class="result-label" id="scoreLabel">Score</div>
+        <div class="flex-row mt-1" style="justify-content:center;gap:12px">
+          <span class="tag" id="passTag">—</span>
+          <span class="tag pub" id="reviewTag">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stat-grid mb-3" id="resultStats"></div>
+
+    <!-- Admin Comments -->
+    <div class="card no-hover mb-2" id="adminCommentsCard" style="display:none">
+      <div class="card-head"><div class="card-title">💬 Admin Feedback</div></div>
+      <div class="card-body">
+        <p class="prose" id="adminCommentsText"></p>
+        <div class="text-muted text-xs mt-1" id="adminScoreNote"></div>
+      </div>
+    </div>
+
+    <!-- Question Review -->
+    <div class="page-header mt-2">
+      <h2 style="font-size:1.2rem;font-weight:700">Question-by-Question Review</h2>
+      <p class="text-muted">Review your answers against the correct ones</p>
+    </div>
+    <div id="questionReview"></div>
+
+    <!-- Export -->
+    <div class="flex-row mt-2" style="justify-content:center;gap:8px">
+      <button class="btn btn-ghost btn-sm" id="exportResultCSV">⬇ Export CSV</button>
+      <button class="btn btn-ghost btn-sm" id="exportResultJSON">⬇ Export JSON</button>
+      <a href="index.html" class="btn btn-primary btn-sm">← Dashboard</a>
+    </div>
+  </div>
+
+</main>
+
+<div id="debugBar">🔧 toggle SEB (demo)</div>
+<div class="toast-container"></div>
+
+<script src="js/app.js"></script>
+<script src="js/quiz-engine.js"></script>
+<script>
+(function(){
+  'use strict';
+  App.initTheme();
+  App.seedDemoData();
+  App.detectSEB();
+  App.initHeader('results');
+
+  const student = App.getLoggedInStudent();
+  if(!student){ window.location.href='login.html'; return; }
+
+  const params = new URLSearchParams(window.location.search);
+  const subId = params.get('sub');
+
+  if(subId){
+    showSingleResult(subId);
+  } else {
+    showAllResults();
+  }
+
+  function showAllResults(){
+    const subs = App.getSubmissionsByStudent(student.id).reverse();
+    const el = document.getElementById('resultsList');
+
+    if(!subs.length){
+      el.innerHTML = '<div class="empty-state"><div class="icon">📊</div><div class="title">No Results</div><div class="desc">Complete an exam to see your results here.</div></div>';
+      return;
+    }
+
+    el.innerHTML = subs.map(s=>{
+      const quiz = App.getQuizById(s.quizId);
+      const course = quiz ? App.getCourses().find(c=>c.id===quiz.courseId) : null;
+      const pct = s.maxScore>0?Math.round((s.score/s.maxScore)*100):0;
+      const pass = quiz && s.score >= (quiz.passingMarks||0);
+      const published = s.published;
+
+      return `<div class="card no-hover">
+        <div class="card-head">
+          <div class="card-title">${quiz?App.escHtml(quiz.title):'Exam'}</div>
+          <div class="flex-row gap-1">
+            ${published ? '<span class="tag open">Published</span>' : '<span class="tag warn-tag">Pending Review</span>'}
+            ${s.reviewed ? '<span class="tag cyan">Reviewed</span>' : ''}
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="info-grid">
+            <div class="tile"><div class="lbl">Course</div><div class="val">${course?App.escHtml(course.code):'-'}</div></div>
+            <div class="tile"><div class="lbl">Score</div><div class="val" style="color:${pass?'var(--green)':'var(--red)'}">${published?s.score+'/'+s.maxScore:'Hidden'}</div></div>
+            <div class="tile"><div class="lbl">Percentage</div><div class="val">${published?pct+'%':'—'}</div></div>
+            <div class="tile"><div class="lbl">Time Spent</div><div class="val">${App.formatDuration(s.timeSpent||0)}</div></div>
+            <div class="tile"><div class="lbl">Submitted</div><div class="val">${App.formatTime(s.submittedAt)}</div></div>
+            <div class="tile"><div class="lbl">Status</div><div class="val">${pass?'✅ Passed':'❌ Failed'}</div></div>
+          </div>
+          ${s.adminComments ? '<div class="banner info mt-1"><span>💬</span><span>'+App.escHtml(s.adminComments)+'</span></div>' : ''}
+        </div>
+        <div class="card-footer">
+          ${published ? '<a href="results.html?sub='+s.id+'" class="btn btn-primary btn-sm">View Details</a>' : '<span class="text-muted text-sm">Results will be available after admin review</span>'}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function showSingleResult(subId){
+    const sub = App.getSubmissions().find(s=>s.id===subId);
+    if(!sub){
+      App.showToast('Submission not found','error');
+      return;
+    }
+
+    // Check if student owns this or it's published
+    if(sub.studentId !== student.id){
+      App.showToast('Access denied','error');
+      return;
+    }
+
+    document.getElementById('allResults').classList.add('hidden');
+    document.getElementById('singleResult').classList.remove('hidden');
+
+    const quiz = App.getQuizById(sub.quizId);
+    const questions = quiz ? quiz.questions : [];
+    const pct = sub.percentage || 0;
+    const pass = quiz && sub.score >= (quiz.passingMarks||0);
+
+    // Score display
+    document.getElementById('scoreText').textContent = pct + '%';
+    document.getElementById('scoreText').style.color = pass?'var(--green)':'var(--red)';
+    document.getElementById('scoreLabel').textContent = sub.score+' / '+sub.maxScore+' marks';
+    document.getElementById('passTag').textContent = pass?'PASSED':'FAILED';
+    document.getElementById('passTag').className = 'tag '+(pass?'open':'locked');
+    document.getElementById('reviewTag').textContent = sub.published?'Published':'Pending Review';
+    document.getElementById('reviewTag').className = 'tag '+(sub.published?'open':'warn-tag');
+
+    // Circular progress
+    const circleEl = document.getElementById('scoreCircle');
+    const circumference = 2 * Math.PI * 52;
+    const offset = circumference - (pct/100) * circumference;
+    circleEl.innerHTML = `
+      <div class="circle-progress">
+        <svg viewBox="0 0 120 120">
+          <circle class="track" cx="60" cy="60" r="52"/>
+          <circle class="fill" cx="60" cy="60" r="52" style="stroke:${pass?'var(--green)':'var(--red)'};stroke-dasharray:${circumference};stroke-dashoffset:${offset}"/>
+        </svg>
+        <div class="label" style="color:${pass?'var(--green)':'var(--red)'}">${pct}%</div>
+      </div>`;
+
+    // Stats
+    document.getElementById('resultStats').innerHTML = `
+      <div class="stat-tile st-green"><div class="sval">${sub.correct||0}</div><div class="slbl">Correct</div></div>
+      <div class="stat-tile st-red"><div class="sval">${sub.incorrect||0}</div><div class="slbl">Incorrect</div></div>
+      <div class="stat-tile st-amber"><div class="sval">${sub.unanswered||0}</div><div class="slbl">Unanswered</div></div>
+      <div class="stat-tile st-blue"><div class="sval">${App.formatDuration(sub.timeSpent||0)}</div><div class="slbl">Time Taken</div></div>
+      <div class="stat-tile st-violet"><div class="sval">${questions.length}</div><div class="slbl">Total Questions</div></div>
+      <div class="stat-tile ${pass?'st-green':'st-red'}"><div class="sval">${pass?'PASS':'FAIL'}</div><div class="slbl">Result</div></div>
+    `;
+
+    // Admin comments
+    if(sub.adminComments){
+      document.getElementById('adminCommentsCard').style.display = 'block';
+      document.getElementById('adminCommentsText').textContent = sub.adminComments;
+      if(sub.adminScore!==null && sub.adminScore!==undefined){
+        document.getElementById('adminScoreNote').textContent = 'Admin adjusted score: '+sub.adminScore+'/'+sub.maxScore;
+      }
+    }
+
+    // Question review (only if published)
+    const reviewEl = document.getElementById('questionReview');
+    if(!sub.published){
+      reviewEl.innerHTML = '<div class="banner info"><span>ℹ</span><span>Detailed question review will be available after admin publishes your results.</span></div>';
+    } else {
+      const details = sub.details || [];
+      reviewEl.innerHTML = questions.map((q,i)=>{
+        const d = details.find(x=>x.qId===q.id) || {};
+        const status = d.status || 'unanswered';
+        const studentAns = d.student;
+        const correctAns = q.answer;
+
+        return `<div class="review-q ${status}">
+          <div class="flex-between mb-1">
+            <div class="q-num">Q${i+1} · ${q.points||1} pts${q.category?' · '+App.escHtml(q.category):''}</div>
+            <span class="tag ${status==='correct'?'open':status==='incorrect'?'locked':'warn-tag'}">${status==='correct'?'+'+d.points:status==='incorrect'?'0':'-'} pts</span>
+          </div>
+          <div class="q-text" style="margin-bottom:10px">${App.escHtml(q.text)}</div>
+          <ul class="opts" style="pointer-events:none">
+            ${(q.options||[]).map((o,j)=>{
+              let cls = '';
+              if(j===correctAns) cls='correct';
+              else if(j===studentAns && studentAns!==correctAns) cls='incorrect';
+              const marker = j===correctAns ? ' ✓' : (j===studentAns&&studentAns!==correctAns?' ✕':'');
+              return `<li class="${cls}">${String.fromCharCode(65+j)}.&nbsp; ${App.escHtml(o)}${marker}</li>`;
+            }).join('')}
+          </ul>
+          ${status==='unanswered'?'<div class="text-muted text-xs mt-1">No answer selected</div>':''}
+        </div>`;
+      }).join('');
+    }
+
+    // Export
+    document.getElementById('exportResultCSV').addEventListener('click', ()=>{
+      App.exportCSV('result_'+subId+'.csv',
+        ['Question','Your Answer','Correct Answer','Status','Points','Max Points'],
+        questions.map((q,i)=>{
+          const d = (sub.details||[]).find(x=>x.qId===q.id)||{};
+          return [q.text, d.student!==null&&d.student!==undefined?q.options[d.student]:'—', q.options[q.answer], d.status||'—', d.points||0, d.maxPoints||0];
+        })
+      );
+      App.showToast('CSV exported','success');
+    });
+
+    document.getElementById('exportResultJSON').addEventListener('click', ()=>{
+      App.exportJSON('result_'+subId+'.json', sub);
+      App.showToast('JSON exported','success');
+    });
+  }
+
+  // Logout
+  document.getElementById('logoutBtn').addEventListener('click', ()=>{
+    App.logoutStudent();
+    window.location.href='login.html';
+  });
+
+  // Debug
+  document.getElementById('debugBar').addEventListener('click', ()=>{
+    App.toggleSEB();
+    App.initHeader('results');
+    App.showToast('SEB toggled','info');
+  });
+})();
+</script>
+</body>
+</html>
